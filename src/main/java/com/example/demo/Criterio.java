@@ -23,9 +23,17 @@ public class Criterio {
         this.peso = peso;
     }
 
-    public Long getId() { return id; }
-    public String getNombre() { return nombre; }
-    public double getPeso() { return peso; }
+    public Long getId() {
+        return id;
+    }
+
+    public String getNombre() {
+        return nombre;
+    }
+
+    public double getPeso() {
+        return peso;
+    }
 
     public void setNombre(String nombre) {
         this.nombre = nombre;

@@ -25,9 +25,19 @@ public class Evaluacion {
         this.fecha = LocalDate.now();
     }
 
-    public Long getId() { return id; }
-    public String getNombre() { return nombre; }
-    public LocalDate getFecha() { return fecha; }
-    public double getResultado() { return resultado; }
-}
+    public Long getId() {
+        return id;
+    }
 
+    public String getNombre() {
+        return nombre;
+    }
+
+    public LocalDate getFecha() {
+        return fecha;
+    }
+
+    public double getResultado() {
+        return resultado;
+    }
+}
