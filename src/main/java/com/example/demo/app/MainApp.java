@@ -1,5 +1,9 @@
-package com.example.demo;
+package com.example.demo.app;
 
+import com.example.demo.dao.UsuarioDao;
+import com.example.demo.model.*;
+import com.example.demo.util.JpaUtil;
+import com.example.demo.view.DashboardView;
 import jakarta.persistence.EntityManager;
 import javafx.application.Application;
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -192,54 +196,32 @@ public class MainApp extends Application {
         ventana.show();
     }
 
+
     private void mostrarPrincipal() {
-        TabPane tabs = new TabPane();
 
-        tabs.setTabClosingPolicy(
-                TabPane.TabClosingPolicy.UNAVAILABLE
+        DashboardView dashboard = new DashboardView();
+
+        Scene scene = new Scene(
+                dashboard.getRoot(),
+                1450,
+                850
         );
 
-        tabs.getTabs().addAll(
-                crearTabCriterios(),
-                crearTabEvaluaciones(),
-                crearTabAcciones(),
-                crearTabReportes()
+        scene.getStylesheets().add(
+                getClass()
+                        .getResource("/styles.css")
+                        .toExternalForm()
         );
 
-        Label encabezado = new Label(
-                "QualityTrack  |  Bienvenido, "
-                        + usuarioActual.getNombre()
-        );
+        ventana.setTitle("QualityTrack - Control de Calidad");
 
-        encabezado.setStyle(
-                "-fx-font-size: 18px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: white;"
-        );
-
-        Button salir = new Button("Cerrar sesión");
-        salir.setOnAction(e -> {
-            usuarioActual = null;
-            mostrarLogin();
-        });
-
-        Region espacio = new Region();
-        HBox.setHgrow(espacio, Priority.ALWAYS);
-
-        HBox barra = new HBox(
-                15, encabezado, espacio, salir
-        );
-        barra.setAlignment(Pos.CENTER_LEFT);
-        barra.setPadding(new Insets(15));
-        barra.setStyle("-fx-background-color: #17365d;");
-
-        BorderPane root = new BorderPane();
-        root.setTop(barra);
-        root.setCenter(tabs);
-
-        ventana.setScene(new Scene(root, 1050, 720));
-        cargarDatos();
+        ventana.setScene(scene);
+        ventana.setMinWidth(1100);
+        ventana.setMinHeight(700);
+        ventana.setMaximized(true);
+        ventana.show();
     }
+
 
     private void transaccion(Consumer<EntityManager> accion) {
         EntityManager em = JpaUtil.getEntityManager();

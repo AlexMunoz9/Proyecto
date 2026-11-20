@@ -10,11 +10,11 @@
         <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
 
         <!-- Entidades del sistema -->
-        <class>com.example.demo.Usuario</class>
-        <class>com.example.demo.Criterio</class>
-        <class>com.example.demo.Evaluacion</class>
-        <class>com.example.demo.DetalleEvaluacion</class>
-        <class>com.example.demo.AccionCorrectiva</class>
+        <class>com.example.demo.model.Usuario</class>
+        <class>com.example.demo.model.Criterio</class>
+        <class>com.example.demo.model.Evaluacion</class>
+        <class>com.example.demo.model.DetalleEvaluacion</class>
+        <class>com.example.demo.model.AccionCorrectiva</class>
 
         <properties>
 

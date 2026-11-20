@@ -1,5 +1,6 @@
-package com.example.demo;
+package com.example.demo.app;
 
+import com.example.demo.HelloApplication;
 import javafx.application.Application;
 
 public class Launcher {

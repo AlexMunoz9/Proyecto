@@ -1,4 +1,4 @@
-package com.example.demo;
+package com.example.demo.util;
 
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;

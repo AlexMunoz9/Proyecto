@@ -1,5 +1,8 @@
-package com.example.demo;
+package com.example.demo.dao;
 
+import com.example.demo.util.JpaUtil;
+import com.example.demo.util.PasswordUtil;
+import com.example.demo.model.Usuario;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 

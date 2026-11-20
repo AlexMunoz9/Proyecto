@@ -1,5 +1,6 @@
-package com.example.demo;
+package com.example.demo.app;
 
+import com.example.demo.view.DashboardView;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
@@ -23,13 +24,12 @@ public class DashboardPreview extends Application {
                         .toExternalForm()
         );
 
-        stage.setTitle(
-                "QualityTrack - Panel de Control"
-        );
+        stage.setTitle("QualityTrack - Panel de Control");
 
         stage.setScene(scene);
         stage.setMinWidth(1100);
         stage.setMinHeight(700);
+        stage.setMaximized(true);
         stage.show();
     }
 
