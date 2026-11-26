@@ -46,36 +46,26 @@ public class UsuarioDao {
         }
     }
 
-    public Usuario login(String username, String password) {
-        EntityManager em = JpaUtil.getEntityManager();
-
-        try {
+    public Usuario login(String username) {
+        try (EntityManager em = JpaUtil.getEntityManager()) {
             List<Usuario> usuarios = em.createQuery(
                             "SELECT u FROM Usuario u " +
                                     "WHERE u.username = :username",
                             Usuario.class
                     ).setParameter("username", username)
                     .getResultList();
-
             if (usuarios.isEmpty()) {
                 return null;
             }
 
-            Usuario usuario = usuarios.get(0);
+            return usuarios.getFirst();
 
-            return PasswordUtil.verificar(
-                    password, usuario.getPasswordHash()
-            ) ? usuario : null;
-
-        } finally {
-            em.close();
         }
     }
 
     public boolean existenUsuarios() {
-        EntityManager em = JpaUtil.getEntityManager();
 
-        try {
+        try (EntityManager em = JpaUtil.getEntityManager()) {
             Long cantidad = em.createQuery(
                     "SELECT COUNT(u) FROM Usuario u",
                     Long.class
@@ -83,8 +73,6 @@ public class UsuarioDao {
 
             return cantidad > 0;
 
-        } finally {
-            em.close();
         }
     }
 }

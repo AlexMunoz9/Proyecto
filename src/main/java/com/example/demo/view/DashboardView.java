@@ -45,8 +45,7 @@ public class DashboardView {
         );
 
         agregarMenu("Inicio", this::mostrarInicio);
-        agregarMenu("Criterios", () ->
-                mostrarSeccion("Gestión de criterios"));
+        agregarMenu("Criterios", this::mostrarCriterios);
         agregarMenu("Evaluaciones", () ->
                 mostrarSeccion("Evaluaciones"));
         agregarMenu("Acciones correctivas", () ->
@@ -349,5 +348,21 @@ public class DashboardView {
         );
 
         content.getChildren().setAll(panel);
+    }
+
+    private void mostrarCriterios(){
+        pageTitle.setText("Gestión de criterios");
+        pageSubtitle.setText(
+                "Administración de criterios y pesos porcentuales"
+        );
+
+        CriteriosView criteriosView = new CriteriosView();
+        Node vista = criteriosView.getRoot();
+
+        if (vista instanceof BorderPane bp) {
+            bp.setPadding(javafx.geometry.Insets.EMPTY);
+        }
+
+        content.getChildren().setAll(vista);
     }
 }

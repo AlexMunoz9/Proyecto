@@ -13,7 +13,8 @@ public class Usuario {
     @Column(nullable = false, unique = true)
     private String username;
 
-    @Column(nullable = false)
+    // lo modifique para que lo buscara en mi base de datos, borralo si no lo necesitas o lo usas
+    @Column(name = "\"passwordHash\"", nullable = false)
     private String passwordHash;
 
     @Column(nullable = false)

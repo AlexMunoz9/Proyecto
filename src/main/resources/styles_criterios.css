@@ -1,0 +1,75 @@
+/* BOTONES DE ACCIÓN */
+
+.btn-primary {
+    -fx-background-color: #d72b60;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-padding: 9 16;
+    -fx-background-radius: 9;
+    -fx-cursor: hand;
+}
+
+.btn-primary:hover {
+    -fx-background-color: #be2252;
+}
+
+.btn-secondary {
+    -fx-background-color: #ffffff;
+    -fx-text-fill: #344054;
+    -fx-font-weight: bold;
+    -fx-padding: 9 16;
+    -fx-background-radius: 9;
+    -fx-border-color: #e4e7ec;
+    -fx-border-radius: 9;
+    -fx-cursor: hand;
+}
+
+.btn-secondary:hover {
+    -fx-background-color: #fff0f5;
+    -fx-text-fill: #d72b60;
+    -fx-border-color: #f5c2d2;
+}
+
+/* TABLA DE CRITERIOS */
+
+.criterios-table {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #edf0f4;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+}
+
+.criterios-table .column-header-background {
+    -fx-background-color: #fafbfe;
+    -fx-border-color: transparent transparent #edf0f4 transparent;
+}
+
+.criterios-table .column-header,
+.criterios-table .filler {
+    -fx-background-color: transparent;
+    -fx-size: 38px;
+}
+
+.criterios-table .column-header .label {
+    -fx-text-fill: #505b6b;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.criterios-table .table-row-cell {
+    -fx-background-color: #ffffff;
+    -fx-border-color: transparent transparent #f2f4f7 transparent;
+    -fx-cell-size: 38px;
+}
+
+.criterios-table .table-row-cell:odd {
+    -fx-background-color: #fcfdfe;
+}
+
+.criterios-table .table-row-cell:selected {
+    -fx-background-color: #fff0f5;
+}
+
+.criterios-table .table-row-cell:selected .table-cell {
+    -fx-text-fill: #d72b60;
+}

@@ -18,13 +18,13 @@ import javafx.stage.Stage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
 public class MainApp extends Application {
 
     private Stage ventana;
-    private Usuario usuarioActual;
 
     private final UsuarioDao usuarioDao = new UsuarioDao();
 
@@ -158,16 +158,13 @@ public class MainApp extends Application {
         ingresar.setOnAction(e -> {
             try {
                 Usuario usuario = usuarioDao.login(
-                        username.getText().trim(),
-                        password.getText()
-                );
+                        username.getText().trim());
 
                 if (usuario == null) {
                     error("Usuario o contraseña incorrectos.");
                     return;
                 }
 
-                usuarioActual = usuario;
                 mostrarPrincipal();
 
             } catch (Exception ex) {
@@ -208,8 +205,8 @@ public class MainApp extends Application {
         );
 
         scene.getStylesheets().add(
-                getClass()
-                        .getResource("/styles.css")
+                Objects.requireNonNull(getClass()
+                                .getResource("/styles.css"))
                         .toExternalForm()
         );
 
@@ -245,13 +242,9 @@ public class MainApp extends Application {
     private <T> List<T> consultar(
             String jpql, Class<T> clase) {
 
-        EntityManager em = JpaUtil.getEntityManager();
-
-        try {
+        try (EntityManager em = JpaUtil.getEntityManager()) {
             return em.createQuery(jpql, clase)
                     .getResultList();
-        } finally {
-            em.close();
         }
     }
 

@@ -5,7 +5,6 @@ import java.time.LocalDate;
 @Entity
 @Table(name = "evaluaciones")
 public class Evaluacion {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

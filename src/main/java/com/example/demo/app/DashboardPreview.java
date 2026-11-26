@@ -5,6 +5,8 @@ import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 
+import java.util.Objects;
+
 public class DashboardPreview extends Application {
 
     @Override
@@ -19,8 +21,8 @@ public class DashboardPreview extends Application {
         );
 
         scene.getStylesheets().add(
-                getClass()
-                        .getResource("/styles.css")
+                Objects.requireNonNull(getClass()
+                                .getResource("/styles.css"))
                         .toExternalForm()
         );
 

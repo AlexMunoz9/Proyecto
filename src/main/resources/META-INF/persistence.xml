@@ -23,13 +23,13 @@
                       value="org.postgresql.Driver"/>
 
             <property name="jakarta.persistence.jdbc.url"
-                      value="jdbc:postgresql://localhost:5432/qualitytrack"/>
+                      value="jdbc:postgresql://localhost:5432/PROYECTO"/>
 
             <property name="jakarta.persistence.jdbc.user"
                       value="postgres"/>
 
             <property name="jakarta.persistence.jdbc.password"
-                      value="1234"/>
+                      value="bdserver1234"/>
 
             <!-- Configuracion de Hibernate -->
             <property name="hibernate.hbm2ddl.auto"
