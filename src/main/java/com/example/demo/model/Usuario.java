@@ -13,16 +13,20 @@ public class Usuario {
     @Column(nullable = false, unique = true)
     private String username;
 
-    // lo modifique para que lo buscara en mi base de datos, borralo si no lo necesitas o lo usas
-    @Column(name = "\"passwordHash\"", nullable = false)
+    @Column(nullable = false)
     private String passwordHash;
 
     @Column(nullable = false)
     private String nombre;
 
     private String rol;
+    private String carrera;
 
-    public Usuario() {}
+    @Column(length = 1000)
+    private String rutaFoto;
+
+    public Usuario() {
+    }
 
     public Usuario(String username, String passwordHash,
                    String nombre, String rol) {
@@ -50,5 +54,25 @@ public class Usuario {
 
     public String getRol() {
         return rol;
+    }
+
+    public String getCarrera() {
+        return carrera;
+    }
+
+    public String getRutaFoto() {
+        return rutaFoto;
+    }
+
+    public void setNombre(String nombre) {
+        this.nombre = nombre;
+    }
+
+    public void setCarrera(String carrera) {
+        this.carrera = carrera;
+    }
+
+    public void setRutaFoto(String rutaFoto) {
+        this.rutaFoto = rutaFoto;
     }
 }

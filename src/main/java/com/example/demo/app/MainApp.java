@@ -1,13 +1,12 @@
 package com.example.demo.app;
 
 import com.example.demo.dao.UsuarioDao;
-import com.example.demo.model.*;
+import com.example.demo.model.Usuario;
 import com.example.demo.util.JpaUtil;
 import com.example.demo.view.DashboardView;
-import jakarta.persistence.EntityManager;
+
 import javafx.application.Application;
-import javafx.beans.property.ReadOnlyStringWrapper;
-import javafx.collections.FXCollections;
+import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -15,841 +14,663 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
+import java.util.concurrent.Callable;
 import java.util.function.Consumer;
-import java.util.function.Function;
 
 public class MainApp extends Application {
 
-    private Stage ventana;
+    private Stage stage;
+    private Usuario usuarioActual;
 
-    private final UsuarioDao usuarioDao = new UsuarioDao();
-
-    private final TableView<Criterio> tablaCriterios =
-            new TableView<>();
-
-    private final TableView<Evaluacion> tablaEvaluaciones =
-            new TableView<>();
-
-    private final TableView<AccionCorrectiva> tablaAcciones =
-            new TableView<>();
-
-    private final VBox camposNotas = new VBox(10);
-    private final Label resumen = new Label();
-    private final List<NotaCampo> notas = new ArrayList<>();
-
-    private record NotaCampo(Criterio criterio, TextField campo) {}
+    private final UsuarioDao dao = new UsuarioDao();
 
     @Override
     public void start(Stage stage) {
-        ventana = stage;
-        ventana.setTitle("QualityTrack - Control de Calidad");
-        ventana.setMinWidth(850);
-        ventana.setMinHeight(600);
 
-        try {
-            if (usuarioDao.existenUsuarios()) {
-                mostrarLogin();
-            } else {
-                mostrarRegistroInicial();
-            }
-        } catch (Exception ex) {
-            error("No se pudo conectar con PostgreSQL.\n"
-                    + mensajeError(ex));
+        this.stage = stage;
+
+        stage.setTitle("QualityTrack");
+
+        mostrarLogin();
+    }
+
+    private void aplicarEstilos(Scene scene) {
+
+        var recurso = getClass().getResource("/styles.css");
+
+        if (recurso != null) {
+
+            scene.getStylesheets().add(
+                    recurso.toExternalForm()
+            );
         }
     }
 
-    private Label titulo(String texto) {
-        Label label = new Label(texto);
-        label.setStyle(
-                "-fx-font-size: 23px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: #17365d;"
-        );
-        return label;
+    private void mostrarPantalla(VBox contenido) {
+
+        contenido.setAlignment(Pos.CENTER);
+        contenido.setMaxWidth(420);
+        contenido.setPadding(new Insets(30));
+
+        contenido.getStyleClass().add("auth-card");
+
+        StackPane root = new StackPane(contenido);
+
+        root.setPadding(new Insets(25));
+        root.getStyleClass().add("auth-background");
+
+        ScrollPane scroll = new ScrollPane(root);
+
+        scroll.setFitToWidth(true);
+        scroll.setFitToHeight(true);
+
+        stage.setMaximized(false);
+        stage.setMinWidth(500);
+        stage.setMinHeight(500);
+
+        Scene scene = new Scene(scroll, 850, 750);
+
+        aplicarEstilos(scene);
+
+        stage.setScene(scene);
+        stage.centerOnScreen();
+        stage.show();
     }
 
-    private Button boton(String texto) {
-        Button button = new Button(texto);
-        button.setStyle(
-                "-fx-background-color: #2563eb;" +
-                        "-fx-text-fill: white;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-padding: 10 18;" +
-                        "-fx-background-radius: 7;"
-        );
-        return button;
+    private TextField crearCampo(String texto) {
+
+        TextField campo = new TextField();
+
+        campo.setPromptText(texto);
+        campo.setMaxWidth(Double.MAX_VALUE);
+
+        return campo;
     }
 
-    private VBox formularioAcceso(String encabezado) {
-        VBox root = new VBox(15);
-        root.setAlignment(Pos.CENTER);
-        root.setPadding(new Insets(35));
-        root.setMaxWidth(430);
-        root.getChildren().add(titulo(encabezado));
-        return root;
+    private PasswordField crearPassword(String texto) {
+
+        PasswordField campo = new PasswordField();
+
+        campo.setPromptText(texto);
+        campo.setMaxWidth(Double.MAX_VALUE);
+
+        return campo;
     }
 
-    private void mostrarRegistroInicial() {
-        VBox formulario = formularioAcceso(
-                "Configurar QualityTrack"
+    private Button crearBoton(String texto) {
+
+        Button boton = new Button(texto);
+
+        boton.setMaxWidth(Double.MAX_VALUE);
+
+        return boton;
+    }
+
+    private Label crearTitulo(String texto) {
+
+        Label titulo = new Label(texto);
+
+        titulo.getStyleClass().add("auth-title");
+
+        return titulo;
+    }
+
+    private ComboBox<String> crearSelectorCarreras() {
+
+        ComboBox<String> carrera = new ComboBox<>();
+
+        carrera.getItems().addAll(
+
+                "Ingeniería en Sistemas",
+                "Ingeniería Industrial",
+                "Ingeniería Civil",
+                "Ingeniería en Computación",
+                "Ingeniería Eléctrica",
+                "Ingeniería Electrónica",
+                "Ingeniería Mecánica",
+                "Ingeniería Ambiental",
+                "Ingeniería en Telecomunicaciones",
+                "Arquitectura",
+                "Medicina",
+                "Odontología",
+                "Enfermería",
+                "Psicología",
+                "Derecho",
+                "Administración de Empresas",
+                "Marketing",
+                "Contabilidad y Finanzas",
+                "Economía",
+                "Negocios Internacionales",
+                "Relaciones Internacionales",
+                "Comunicación",
+                "Diseño Gráfico",
+                "Diseño de Interiores",
+                "Turismo y Hotelería",
+                "Educación",
+                "Otra carrera"
         );
 
-        Label explicacion = new Label(
-                "Crea el primer usuario administrador."
+        carrera.setPromptText("Selecciona tu carrera");
+        carrera.setMaxWidth(Double.MAX_VALUE);
+        carrera.setVisibleRowCount(8);
+        carrera.setEditable(false);
+
+        return carrera;
+    }
+
+    private void mostrarError(String mensaje) {
+
+        Alert alerta = new Alert(Alert.AlertType.ERROR);
+
+        alerta.initOwner(stage);
+        alerta.setTitle("QualityTrack");
+        alerta.setHeaderText("Ha ocurrido un error");
+        alerta.setContentText(mensaje);
+
+        alerta.getDialogPane().setMinHeight(
+                Region.USE_PREF_SIZE
         );
 
-        TextField nombre = new TextField();
-        nombre.setPromptText("Nombre completo");
+        alerta.showAndWait();
+    }
 
-        TextField username = new TextField();
-        username.setPromptText("Usuario");
+    private void mostrarMensaje(String mensaje) {
 
-        PasswordField password = new PasswordField();
-        password.setPromptText("Contraseña (mínimo 8 caracteres)");
+        Alert alerta = new Alert(
+                Alert.AlertType.INFORMATION
+        );
 
-        Button registrar = boton("Crear administrador");
+        alerta.initOwner(stage);
+        alerta.setTitle("QualityTrack");
+        alerta.setHeaderText("Operación exitosa");
+        alerta.setContentText(mensaje);
 
-        registrar.setOnAction(e -> {
+        alerta.getDialogPane().setMinHeight(
+                Region.USE_PREF_SIZE
+        );
+
+        alerta.showAndWait();
+    }
+
+    private <T> void ejecutarOperacion(
+            VBox formulario,
+            Label estado,
+            String mensaje,
+            Callable<T> operacion,
+            Consumer<T> resultado) {
+
+        formulario.setDisable(true);
+
+        estado.setText(mensaje);
+
+        Task<T> tarea = new Task<>() {
+
+            @Override
+            protected T call() throws Exception {
+
+                return operacion.call();
+            }
+        };
+
+        tarea.setOnSucceeded(e -> {
+
+            formulario.setDisable(false);
+
+            estado.setText("");
+
             try {
-                usuarioDao.registrar(
-                        username.getText().trim(),
-                        password.getText(),
-                        nombre.getText().trim()
-                );
 
-                info("Administrador creado correctamente.");
-                mostrarLogin();
+                resultado.accept(tarea.getValue());
 
             } catch (Exception ex) {
-                error("No se pudo registrar: " + mensajeError(ex));
+
+                ex.printStackTrace();
+
+                mostrarError(
+                        "La operación terminó, pero no se pudo abrir la siguiente pantalla."
+                );
             }
         });
 
-        formulario.getChildren().addAll(
-                explicacion,
-                nombre,
-                username,
-                password,
-                registrar
-        );
+        tarea.setOnFailed(e -> {
 
-        mostrarAcceso(formulario);
+            formulario.setDisable(false);
+
+            estado.setText("");
+
+            Throwable error = tarea.getException();
+
+            error.printStackTrace();
+
+            if (error instanceof IllegalArgumentException) {
+
+                mostrarError(error.getMessage());
+
+            } else {
+
+                mostrarError(
+                        "No se pudo completar la operación. " +
+                                "Verifica la conexión con PostgreSQL " +
+                                "y revisa la terminal."
+                );
+            }
+        });
+
+        Thread hilo = new Thread(tarea);
+
+        hilo.setDaemon(true);
+
+        hilo.start();
     }
 
     private void mostrarLogin() {
-        VBox formulario = formularioAcceso("QualityTrack");
+
+        usuarioActual = null;
+
+        Label titulo = crearTitulo("QualityTrack");
 
         Label subtitulo = new Label(
-                "Sistema de Evaluación y Control de Calidad"
+                "Seguimiento del rendimiento académico"
         );
 
-        TextField username = new TextField();
-        username.setPromptText("Usuario");
+        TextField username = crearCampo("Usuario");
 
-        PasswordField password = new PasswordField();
-        password.setPromptText("Contraseña");
+        PasswordField password = crearPassword(
+                "Contraseña"
+        );
 
-        Button ingresar = boton("Iniciar sesión");
+        TextField passwordVisible = crearCampo(
+                "Contraseña"
+        );
+
+        passwordVisible.textProperty().bindBidirectional(
+                password.textProperty()
+        );
+
+        passwordVisible.setVisible(false);
+        passwordVisible.setManaged(false);
+
+        CheckBox mostrarPassword = new CheckBox(
+                "Mostrar contraseña"
+        );
+
+        mostrarPassword.selectedProperty().addListener(
+                (observable, anterior, seleccionado) -> {
+
+                    password.setVisible(!seleccionado);
+                    password.setManaged(!seleccionado);
+
+                    passwordVisible.setVisible(seleccionado);
+                    passwordVisible.setManaged(seleccionado);
+                }
+        );
+
+        Button ingresar = crearBoton("Iniciar sesión");
+
+        Button registro = crearBoton("Crear cuenta");
+
+        registro.getStyleClass().add("secondary-button");
+
+        Label estado = new Label();
+
+        estado.setWrapText(true);
+
+        VBox formulario = new VBox(
+                15,
+                username,
+                password,
+                passwordVisible,
+                mostrarPassword,
+                ingresar,
+                registro
+        );
 
         ingresar.setOnAction(e -> {
-            try {
-                Usuario usuario = usuarioDao.login(
-                        username.getText().trim());
 
-                if (usuario == null) {
-                    error("Usuario o contraseña incorrectos.");
-                    return;
-                }
+            String usuarioIngresado =
+                    username.getText().trim();
 
-                mostrarPrincipal();
+            String claveIngresada =
+                    password.getText();
 
-            } catch (Exception ex) {
-                error("Error al iniciar sesión: "
-                        + mensajeError(ex));
+            if (usuarioIngresado.isBlank()
+                    || claveIngresada.isBlank()) {
+
+                mostrarError(
+                        "Ingresa tu usuario y contraseña."
+                );
+
+                return;
             }
+
+            ejecutarOperacion(
+
+                    formulario,
+
+                    estado,
+
+                    "Iniciando sesión...",
+
+                    () -> dao.login(
+                            usuarioIngresado,
+                            claveIngresada
+                    ),
+
+                    usuario -> {
+
+                        if (usuario == null) {
+
+                            mostrarError(
+                                    "No se pudo iniciar sesión."
+                            );
+
+                            return;
+                        }
+
+                        usuarioActual = usuario;
+
+                        mostrarDashboard();
+                    }
+            );
         });
 
         password.setOnAction(e -> ingresar.fire());
 
-        formulario.getChildren().addAll(
-                subtitulo,
-                username,
-                password,
-                ingresar
+        passwordVisible.setOnAction(
+                e -> ingresar.fire()
         );
 
-        mostrarAcceso(formulario);
-    }
-
-    private void mostrarAcceso(VBox formulario) {
-        StackPane root = new StackPane(formulario);
-        root.setStyle("-fx-background-color: #f1f5f9;");
-
-        ventana.setScene(new Scene(root, 950, 650));
-        ventana.show();
-    }
-
-
-    private void mostrarPrincipal() {
-
-        DashboardView dashboard = new DashboardView();
-
-        Scene scene = new Scene(
-                dashboard.getRoot(),
-                1450,
-                850
-        );
-
-        scene.getStylesheets().add(
-                Objects.requireNonNull(getClass()
-                                .getResource("/styles.css"))
-                        .toExternalForm()
-        );
-
-        ventana.setTitle("QualityTrack - Control de Calidad");
-
-        ventana.setScene(scene);
-        ventana.setMinWidth(1100);
-        ventana.setMinHeight(700);
-        ventana.setMaximized(true);
-        ventana.show();
-    }
-
-
-    private void transaccion(Consumer<EntityManager> accion) {
-        EntityManager em = JpaUtil.getEntityManager();
-
-        try {
-            em.getTransaction().begin();
-            accion.accept(em);
-            em.getTransaction().commit();
-
-        } catch (Exception ex) {
-            if (em.getTransaction().isActive()) {
-                em.getTransaction().rollback();
-            }
-            throw new RuntimeException(ex);
-
-        } finally {
-            em.close();
-        }
-    }
-
-    private <T> List<T> consultar(
-            String jpql, Class<T> clase) {
-
-        try (EntityManager em = JpaUtil.getEntityManager()) {
-            return em.createQuery(jpql, clase)
-                    .getResultList();
-        }
-    }
-
-    private <T> TableColumn<T, String> columna(
-            String nombre,
-            Function<T, String> funcion) {
-
-        TableColumn<T, String> columna =
-                new TableColumn<>(nombre);
-
-        columna.setCellValueFactory(datos ->
-                new ReadOnlyStringWrapper(
-                        funcion.apply(datos.getValue())
-                )
-        );
-
-        columna.setPrefWidth(180);
-        return columna;
-    }
-
-    private Tab crearTabCriterios() {
-        TextField nombre = new TextField();
-        nombre.setPromptText("Nombre del criterio");
-
-        TextField peso = new TextField();
-        peso.setPromptText("Peso porcentual (ejemplo: 25)");
-
-        Button agregar = boton("Agregar");
-        Button actualizar = boton("Actualizar");
-        Button eliminar = boton("Eliminar");
-        Button limpiar = new Button("Limpiar");
-
-        tablaCriterios.getColumns().setAll(
-                columna("ID", c -> String.valueOf(c.getId())),
-                columna("Nombre", Criterio::getNombre),
-                columna("Peso", c -> formato(c.getPeso()) + "%")
-        );
-
-        tablaCriterios.getSelectionModel()
-                .selectedItemProperty()
-                .addListener((obs, anterior, seleccionado) -> {
-                    if (seleccionado != null) {
-                        nombre.setText(seleccionado.getNombre());
-                        peso.setText(
-                                String.valueOf(seleccionado.getPeso())
-                        );
-                    }
-                });
-
-        agregar.setOnAction(e -> {
-            try {
-                String texto = nombre.getText().trim();
-                double valor = validarPeso(peso.getText());
-
-                if (texto.isBlank()) {
-                    throw new IllegalArgumentException(
-                            "Escribe un nombre."
-                    );
-                }
-
-                transaccion(em ->
-                        em.persist(new Criterio(texto, valor))
-                );
-
-                cargarDatos();
-                nombre.clear();
-                peso.clear();
-                info("Criterio registrado.");
-
-            } catch (Exception ex) {
-                error(mensajeError(ex));
-            }
-        });
-
-        actualizar.setOnAction(e -> {
-            Criterio seleccionado =
-                    tablaCriterios.getSelectionModel()
-                            .getSelectedItem();
-
-            if (seleccionado == null) {
-                error("Selecciona un criterio.");
-                return;
-            }
-
-            try {
-                String texto = nombre.getText().trim();
-                double valor = validarPeso(peso.getText());
-
-                if (texto.isBlank()) {
-                    throw new IllegalArgumentException(
-                            "Escribe un nombre."
-                    );
-                }
-
-                transaccion(em -> {
-                    Criterio criterio = em.find(
-                            Criterio.class, seleccionado.getId()
-                    );
-
-                    criterio.setNombre(texto);
-                    criterio.setPeso(valor);
-                });
-
-                cargarDatos();
-                info("Criterio actualizado.");
-
-            } catch (Exception ex) {
-                error(mensajeError(ex));
-            }
-        });
-
-        eliminar.setOnAction(e -> {
-            Criterio seleccionado =
-                    tablaCriterios.getSelectionModel()
-                            .getSelectedItem();
-
-            if (seleccionado == null) {
-                error("Selecciona un criterio.");
-                return;
-            }
-
-            try {
-                transaccion(em -> {
-                    Criterio criterio = em.find(
-                            Criterio.class, seleccionado.getId()
-                    );
-                    em.remove(criterio);
-                });
-
-                cargarDatos();
-                nombre.clear();
-                peso.clear();
-
-            } catch (Exception ex) {
-                error("No se pudo eliminar. Puede estar "
-                        + "utilizado en una evaluación.");
-            }
-        });
-
-        limpiar.setOnAction(e -> {
-            tablaCriterios.getSelectionModel().clearSelection();
-            nombre.clear();
-            peso.clear();
-        });
-
-        VBox contenido = new VBox(
-                12,
-                titulo("Gestión de criterios"),
-                nombre,
-                peso,
-                new HBox(10, agregar, actualizar, eliminar, limpiar),
-                tablaCriterios
-        );
-
-        contenido.setPadding(new Insets(20));
-        VBox.setVgrow(tablaCriterios, Priority.ALWAYS);
-
-        return new Tab("Criterios", contenido);
-    }
-
-    private double validarPeso(String texto) {
-        double valor;
-
-        try {
-            valor = Double.parseDouble(texto.trim());
-        } catch (NumberFormatException ex) {
-            throw new IllegalArgumentException(
-                    "El peso debe ser numérico."
-            );
-        }
-
-        if (!Double.isFinite(valor)
-                || valor <= 0 || valor > 100) {
-            throw new IllegalArgumentException(
-                    "El peso debe estar entre 0 y 100."
-            );
-        }
-
-        return valor;
-    }
-
-    private Tab crearTabEvaluaciones() {
-        TextField nombre = new TextField();
-        nombre.setPromptText("Nombre de la evaluación");
-
-        Button cargar = boton("Cargar criterios");
-        Button guardar = boton("Guardar evaluación");
-
-        tablaEvaluaciones.getColumns().setAll(
-                columna("ID", e -> String.valueOf(e.getId())),
-                columna("Evaluación", Evaluacion::getNombre),
-                columna("Fecha", e -> String.valueOf(e.getFecha())),
-                columna("Resultado", e ->
-                        formato(e.getResultado()) + "%")
-        );
-
-        cargar.setOnAction(e -> cargarCamposNotas());
-
-        guardar.setOnAction(e -> {
-            try {
-                if (nombre.getText().isBlank()
-                        || notas.isEmpty()) {
-                    throw new IllegalArgumentException(
-                            "Escribe el nombre y carga los criterios."
-                    );
-                }
-
-                double totalPesos = notas.stream()
-                        .mapToDouble(n -> n.criterio().getPeso())
-                        .sum();
-
-                if (Math.abs(totalPesos - 100) > 0.001) {
-                    throw new IllegalArgumentException(
-                            "Los pesos deben sumar 100%. "
-                                    + "Actualmente suman "
-                                    + formato(totalPesos) + "%."
-                    );
-                }
-
-                List<Double> calificaciones = new ArrayList<>();
-                double resultado = 0;
-
-                for (NotaCampo n : notas) {
-                    double nota = Double.parseDouble(
-                            n.campo().getText().trim()
-                    );
-
-                    if (!Double.isFinite(nota)
-                            || nota < 0 || nota > 100) {
-                        throw new IllegalArgumentException(
-                                "Las notas deben estar entre 0 y 100."
-                        );
-                    }
-
-                    calificaciones.add(nota);
-                    resultado += nota
-                            * n.criterio().getPeso() / 100;
-                }
-
-                Evaluacion evaluacion = new Evaluacion(
-                        nombre.getText().trim(), resultado
-                );
-
-                transaccion(em -> {
-                    em.persist(evaluacion);
-
-                    for (int i = 0; i < notas.size(); i++) {
-                        NotaCampo n = notas.get(i);
-
-                        Criterio criterio = em.getReference(
-                                Criterio.class,
-                                n.criterio().getId()
-                        );
-
-                        em.persist(new DetalleEvaluacion(
-                                evaluacion,
-                                criterio,
-                                calificaciones.get(i),
-                                n.criterio().getPeso()
-                        ));
-                    }
-                });
-
-                nombre.clear();
-                cargarDatos();
-                cargarCamposNotas();
-
-                info("Evaluación registrada. Resultado: "
-                        + formato(resultado) + "%");
-
-            } catch (NumberFormatException ex) {
-                error("Todas las notas deben ser números válidos.");
-            } catch (Exception ex) {
-                error(mensajeError(ex));
-            }
-        });
-
-        VBox contenido = new VBox(
-                15,
-                titulo("Evaluaciones de calidad"),
-                nombre,
-                cargar,
-                camposNotas,
-                guardar,
-                new Label("Historial de evaluaciones"),
-                tablaEvaluaciones
-        );
-
-        contenido.setPadding(new Insets(20));
-
-        ScrollPane scroll = new ScrollPane(contenido);
-        scroll.setFitToWidth(true);
-
-        return new Tab("Evaluaciones", scroll);
-    }
-
-    private void cargarCamposNotas() {
-        notas.clear();
-        camposNotas.getChildren().clear();
-
-        try {
-            List<Criterio> criterios = consultar(
-                    "SELECT c FROM Criterio c ORDER BY c.id",
-                    Criterio.class
-            );
-
-            for (Criterio criterio : criterios) {
-                TextField campo = new TextField();
-                campo.setPromptText("Calificación 0-100");
-
-                notas.add(new NotaCampo(criterio, campo));
-
-                HBox fila = new HBox(
-                        15,
-                        new Label(criterio.toString()),
-                        campo
-                );
-
-                fila.setAlignment(Pos.CENTER_LEFT);
-                camposNotas.getChildren().add(fila);
-            }
-
-        } catch (Exception ex) {
-            error(mensajeError(ex));
-        }
-    }
-
-    private Tab crearTabAcciones() {
-        TextField descripcion = new TextField();
-        descripcion.setPromptText("Descripción de la acción");
-
-        TextField responsable = new TextField();
-        responsable.setPromptText("Responsable");
-
-        ComboBox<String> estado = new ComboBox<>(
-                FXCollections.observableArrayList(
-                        "Pendiente", "En proceso", "Completada"
-                )
-        );
-
-        estado.setValue("Pendiente");
-
-        Button agregar = boton("Agregar");
-        Button actualizar = boton("Actualizar");
-        Button eliminar = boton("Eliminar");
-
-        tablaAcciones.getColumns().setAll(
-                columna("ID", a -> String.valueOf(a.getId())),
-                columna("Descripción",
-                        AccionCorrectiva::getDescripcion),
-                columna("Responsable",
-                        AccionCorrectiva::getResponsable),
-                columna("Estado",
-                        AccionCorrectiva::getEstado)
-        );
-
-        tablaAcciones.getSelectionModel()
-                .selectedItemProperty()
-                .addListener((obs, anterior, seleccionada) -> {
-                    if (seleccionada != null) {
-                        descripcion.setText(
-                                seleccionada.getDescripcion()
-                        );
-                        responsable.setText(
-                                seleccionada.getResponsable()
-                        );
-                        estado.setValue(seleccionada.getEstado());
-                    }
-                });
-
-        agregar.setOnAction(e -> {
-            try {
-                String desc = descripcion.getText().trim();
-                String resp = responsable.getText().trim();
-
-                if (desc.isBlank() || resp.isBlank()) {
-                    throw new IllegalArgumentException(
-                            "Completa todos los campos."
-                    );
-                }
-
-                transaccion(em -> {
-                    AccionCorrectiva accion =
-                            new AccionCorrectiva(desc, resp);
-                    accion.setEstado(estado.getValue());
-                    em.persist(accion);
-                });
-
-                cargarDatos();
-                descripcion.clear();
-                responsable.clear();
-                estado.setValue("Pendiente");
-
-            } catch (Exception ex) {
-                error(mensajeError(ex));
-            }
-        });
-
-        actualizar.setOnAction(e -> {
-            AccionCorrectiva seleccionada =
-                    tablaAcciones.getSelectionModel()
-                            .getSelectedItem();
-
-            if (seleccionada == null) {
-                error("Selecciona una acción.");
-                return;
-            }
-
-            String desc = descripcion.getText().trim();
-            String resp = responsable.getText().trim();
-            String est = estado.getValue();
-
-            if (desc.isBlank() || resp.isBlank()) {
-                error("Completa todos los campos.");
-                return;
-            }
-
-            try {
-                transaccion(em -> {
-                    AccionCorrectiva accion = em.find(
-                            AccionCorrectiva.class,
-                            seleccionada.getId()
-                    );
-
-                    accion.setDescripcion(desc);
-                    accion.setResponsable(resp);
-                    accion.setEstado(est);
-                });
-
-                cargarDatos();
-                info("Acción actualizada.");
-
-            } catch (Exception ex) {
-                error(mensajeError(ex));
-            }
-        });
-
-        eliminar.setOnAction(e -> {
-            AccionCorrectiva seleccionada =
-                    tablaAcciones.getSelectionModel()
-                            .getSelectedItem();
-
-            if (seleccionada == null) {
-                error("Selecciona una acción.");
-                return;
-            }
-
-            try {
-                transaccion(em -> {
-                    AccionCorrectiva accion = em.find(
-                            AccionCorrectiva.class,
-                            seleccionada.getId()
-                    );
-                    em.remove(accion);
-                });
-
-                cargarDatos();
-                descripcion.clear();
-                responsable.clear();
-                estado.setValue("Pendiente");
-
-            } catch (Exception ex) {
-                error(mensajeError(ex));
-            }
-        });
-
-        VBox contenido = new VBox(
-                12,
-                titulo("Acciones correctivas"),
-                descripcion,
-                responsable,
-                new Label("Estado"),
-                estado,
-                new HBox(10, agregar, actualizar, eliminar),
-                tablaAcciones
-        );
-
-        contenido.setPadding(new Insets(20));
-        VBox.setVgrow(tablaAcciones, Priority.ALWAYS);
-
-        return new Tab("Acciones correctivas", contenido);
-    }
-
-    private Tab crearTabReportes() {
-        resumen.setStyle(
-                "-fx-font-size: 17px;" +
-                        "-fx-line-spacing: 12;"
-        );
-
-        Button actualizar = boton("Actualizar reporte");
-        actualizar.setOnAction(e -> cargarDatos());
+        registro.setOnAction(e -> mostrarRegistro());
 
         VBox contenido = new VBox(
                 20,
-                titulo("Reporte general de calidad"),
-                resumen,
-                actualizar
+                titulo,
+                subtitulo,
+                formulario,
+                estado
         );
 
-        contenido.setPadding(new Insets(30));
-
-        return new Tab("Reportes", contenido);
+        mostrarPantalla(contenido);
     }
 
-    private void cargarDatos() {
-        try {
-            List<Criterio> criterios = consultar(
-                    "SELECT c FROM Criterio c ORDER BY c.id",
-                    Criterio.class
-            );
+    private void mostrarRegistro() {
 
-            List<Evaluacion> evaluaciones = consultar(
-                    "SELECT e FROM Evaluacion e ORDER BY e.id",
-                    Evaluacion.class
-            );
+        Label titulo = crearTitulo("Crear cuenta");
 
-            List<AccionCorrectiva> acciones = consultar(
-                    "SELECT a FROM AccionCorrectiva a ORDER BY a.id",
-                    AccionCorrectiva.class
-            );
-
-            tablaCriterios.setItems(
-                    FXCollections.observableArrayList(criterios)
-            );
-
-            tablaEvaluaciones.setItems(
-                    FXCollections.observableArrayList(evaluaciones)
-            );
-
-            tablaAcciones.setItems(
-                    FXCollections.observableArrayList(acciones)
-            );
-
-            double promedio = evaluaciones.stream()
-                    .mapToDouble(Evaluacion::getResultado)
-                    .average()
-                    .orElse(0);
-
-            long pendientes = acciones.stream()
-                    .filter(a -> "Pendiente".equals(a.getEstado()))
-                    .count();
-
-            long proceso = acciones.stream()
-                    .filter(a -> "En proceso".equals(a.getEstado()))
-                    .count();
-
-            long completadas = acciones.stream()
-                    .filter(a -> "Completada".equals(a.getEstado()))
-                    .count();
-
-            resumen.setText(
-                    "Criterios registrados: " + criterios.size()
-                            + "\nEvaluaciones realizadas: "
-                            + evaluaciones.size()
-                            + "\nPromedio general: "
-                            + formato(promedio) + "%"
-                            + "\nAcciones pendientes: " + pendientes
-                            + "\nAcciones en proceso: " + proceso
-                            + "\nAcciones completadas: " + completadas
-            );
-
-        } catch (Exception ex) {
-            error("Error al cargar los datos: "
-                    + mensajeError(ex));
-        }
-    }
-
-    private String formato(double numero) {
-        return String.format(Locale.US, "%.2f", numero);
-    }
-
-    private String mensajeError(Exception ex) {
-        Throwable causa = ex;
-
-        while (causa.getCause() != null) {
-            causa = causa.getCause();
-        }
-
-        return causa.getMessage() == null
-                ? ex.toString()
-                : causa.getMessage();
-    }
-
-    private void error(String mensaje) {
-        Alert alerta = new Alert(
-                Alert.AlertType.ERROR, mensaje
+        Label subtitulo = new Label(
+                "Registra tu perfil de estudiante"
         );
-        alerta.setHeaderText(null);
-        alerta.showAndWait();
+
+        TextField nombre = crearCampo(
+                "Nombre completo"
+        );
+
+        TextField username = crearCampo(
+                "Nombre de usuario"
+        );
+
+        ComboBox<String> carrera =
+                crearSelectorCarreras();
+
+        TextField otraCarrera = crearCampo(
+                "Escribe el nombre de tu carrera"
+        );
+
+        otraCarrera.setVisible(false);
+        otraCarrera.setManaged(false);
+
+        carrera.valueProperty().addListener(
+                (observable, anterior, seleccion) -> {
+
+                    boolean otra = "Otra carrera".equals(
+                            seleccion
+                    );
+
+                    otraCarrera.setVisible(otra);
+                    otraCarrera.setManaged(otra);
+                }
+        );
+
+        PasswordField password = crearPassword(
+                "Contraseña (mínimo 8 caracteres)"
+        );
+
+        PasswordField confirmar = crearPassword(
+                "Confirmar contraseña"
+        );
+
+        TextField passwordVisible = crearCampo(
+                "Contraseña"
+        );
+
+        TextField confirmarVisible = crearCampo(
+                "Confirmar contraseña"
+        );
+
+        passwordVisible.textProperty().bindBidirectional(
+                password.textProperty()
+        );
+
+        confirmarVisible.textProperty().bindBidirectional(
+                confirmar.textProperty()
+        );
+
+        passwordVisible.setVisible(false);
+        passwordVisible.setManaged(false);
+
+        confirmarVisible.setVisible(false);
+        confirmarVisible.setManaged(false);
+
+        CheckBox mostrarPassword = new CheckBox(
+                "Mostrar contraseñas"
+        );
+
+        mostrarPassword.selectedProperty().addListener(
+                (observable, anterior, seleccionado) -> {
+
+                    password.setVisible(!seleccionado);
+                    password.setManaged(!seleccionado);
+
+                    confirmar.setVisible(!seleccionado);
+                    confirmar.setManaged(!seleccionado);
+
+                    passwordVisible.setVisible(seleccionado);
+                    passwordVisible.setManaged(seleccionado);
+
+                    confirmarVisible.setVisible(seleccionado);
+                    confirmarVisible.setManaged(seleccionado);
+                }
+        );
+
+        Button registrar = crearBoton("Registrarme");
+
+        Button volver = crearBoton("Volver al inicio");
+
+        volver.getStyleClass().add("secondary-button");
+
+        Label estado = new Label();
+
+        estado.setWrapText(true);
+
+        VBox formulario = new VBox(
+                13,
+                nombre,
+                username,
+                carrera,
+                otraCarrera,
+                password,
+                passwordVisible,
+                confirmar,
+                confirmarVisible,
+                mostrarPassword,
+                registrar,
+                volver
+        );
+
+        registrar.setOnAction(e -> {
+
+            String nombreIngresado =
+                    nombre.getText().trim();
+
+            String usuarioIngresado =
+                    username.getText().trim();
+
+            String claveIngresada =
+                    password.getText();
+
+            String confirmacion =
+                    confirmar.getText();
+
+            String carreraSeleccionada =
+                    carrera.getValue();
+
+            if (nombreIngresado.isBlank()
+                    || usuarioIngresado.isBlank()
+                    || carreraSeleccionada == null
+                    || claveIngresada.isBlank()
+                    || confirmacion.isBlank()) {
+
+                mostrarError(
+                        "Completa todos los campos obligatorios."
+                );
+
+                return;
+            }
+
+            if (usuarioIngresado.length() < 4) {
+
+                mostrarError(
+                        "El usuario debe tener al menos 4 caracteres."
+                );
+
+                return;
+            }
+
+            if (!usuarioIngresado.matches(
+                    "[a-zA-Z0-9._-]+")) {
+
+                mostrarError(
+                        "El usuario solo puede contener letras, " +
+                                "números, puntos, guiones y guiones bajos."
+                );
+
+                return;
+            }
+
+            if (claveIngresada.length() < 8) {
+
+                mostrarError(
+                        "La contraseña debe tener al menos 8 caracteres."
+                );
+
+                return;
+            }
+
+            if (!claveIngresada.equals(confirmacion)) {
+
+                mostrarError(
+                        "Las contraseñas no coinciden."
+                );
+
+                return;
+            }
+
+            if ("Otra carrera".equals(carreraSeleccionada)) {
+
+                if (otraCarrera.getText().isBlank()) {
+
+                    mostrarError(
+                            "Escribe el nombre de tu carrera."
+                    );
+
+                    return;
+                }
+            }
+
+            final String carreraFinal =
+                    "Otra carrera".equals(carreraSeleccionada)
+                            ? otraCarrera.getText().trim()
+                            : carreraSeleccionada;
+
+            ejecutarOperacion(
+
+                    formulario,
+
+                    estado,
+
+                    "Creando tu cuenta...",
+
+                    () -> {
+
+                        dao.registrar(
+                                usuarioIngresado,
+                                claveIngresada,
+                                nombreIngresado,
+                                carreraFinal
+                        );
+
+                        return true;
+                    },
+
+                    resultado -> {
+
+                        mostrarMensaje(
+                                "Tu cuenta ha sido creada correctamente.\n" +
+                                        "Ya puedes iniciar sesión."
+                        );
+
+                        mostrarLogin();
+                    }
+            );
+        });
+
+        confirmar.setOnAction(e -> registrar.fire());
+
+        confirmarVisible.setOnAction(
+                e -> registrar.fire()
+        );
+
+        volver.setOnAction(e -> mostrarLogin());
+
+        VBox contenido = new VBox(
+                15,
+                titulo,
+                subtitulo,
+                formulario,
+                estado
+        );
+
+        mostrarPantalla(contenido);
     }
 
-    private void info(String mensaje) {
-        Alert alerta = new Alert(
-                Alert.AlertType.INFORMATION, mensaje
+    private void mostrarDashboard() {
+
+        DashboardView dashboard = new DashboardView(
+                usuarioActual,
+                this::mostrarLogin
         );
-        alerta.setHeaderText(null);
-        alerta.showAndWait();
+
+        Scene scene = new Scene(
+                dashboard.getRoot(),
+                1200,
+                800
+        );
+
+        aplicarEstilos(scene);
+
+        stage.setScene(scene);
+
+        stage.setMaximized(true);
     }
 
     @Override
     public void stop() {
+
         JpaUtil.cerrar();
     }
 
     public static void main(String[] args) {
+
         launch(args);
     }
 }
