@@ -1,3 +1,4 @@
+
 <?xml version="1.0" encoding="UTF-8"?>
 <persistence xmlns="https://jakarta.ee/xml/ns/persistence"
              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -9,7 +10,6 @@
 
         <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
 
-        <!-- Entidades del sistema -->
         <class>com.example.demo.model.Usuario</class>
         <class>com.example.demo.model.Criterio</class>
         <class>com.example.demo.model.Evaluacion</class>
@@ -17,32 +17,14 @@
         <class>com.example.demo.model.AccionCorrectiva</class>
 
         <properties>
-
-            <!-- Conexion a PostgreSQL -->
-            <property name="jakarta.persistence.jdbc.driver"
-                      value="org.postgresql.Driver"/>
-
-            <property name="jakarta.persistence.jdbc.url"
-                      value="jdbc:postgresql://localhost:5432/PROYECTO"/>
-
-            <property name="jakarta.persistence.jdbc.user"
-                      value="postgres"/>
-
-            <property name="jakarta.persistence.jdbc.password"
-                      value="bdserver1234"/>
-
-            <!-- Configuracion de Hibernate -->
-            <property name="hibernate.hbm2ddl.auto"
-                      value="update"/>
-
-            <property name="hibernate.show_sql"
-                      value="true"/>
-
-            <property name="hibernate.format_sql"
-                      value="true"/>
-
+            <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver"/>
+            <property name="jakarta.persistence.jdbc.url" value="jdbc:postgresql://localhost:5432/qualitytrack"/>
+            <property name="jakarta.persistence.jdbc.user" value="postgres"/>
+            <property name="jakarta.persistence.jdbc.password" value="TU_CONTRASEÑA_DE_POSTGRES"/>
+            <property name="hibernate.hbm2ddl.auto" value="update"/>
+            <property name="hibernate.show_sql" value="true"/>
+            <property name="hibernate.format_sql" value="true"/>
         </properties>
 
     </persistence-unit>
-
 </persistence>

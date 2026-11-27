@@ -1,3 +1,4 @@
+
 package com.example.demo.view;
 
 import com.example.demo.model.Usuario;
@@ -15,11 +16,8 @@ import java.util.function.Function;
 public class DashboardView {
 
     private final BorderPane root = new BorderPane();
-
     private final VBox contenido = new VBox(20);
-
     private final Usuario usuario;
-
     private final Label nombreUsuario = new Label();
 
     private final Map<String, Function<Long, Node>> modulos =
@@ -29,23 +27,25 @@ public class DashboardView {
             new HashMap<>();
 
     public DashboardView() {
-
         this(null, () -> {});
     }
 
-    public DashboardView(Usuario usuario,
-                         Runnable cerrarSesion) {
+    public DashboardView(Usuario usuario, Runnable cerrarSesion) {
 
         this.usuario = usuario;
+
+        registrarModulo("Seguimiento",
+                id -> new SeguimientoView(id).getView());
+
+        registrarModulo("Alertas",
+                id -> new AlertasView(id).getView());
 
         root.getStyleClass().add("app-root");
 
         root.setLeft(crearMenu(cerrarSesion));
 
         VBox principal = new VBox(20);
-
         principal.setPadding(new Insets(25));
-
         principal.getStyleClass().add("main-area");
 
         nombreUsuario.setText(
@@ -70,16 +70,12 @@ public class DashboardView {
         );
 
         ScrollPane scroll = new ScrollPane(contenido);
-
         scroll.setFitToWidth(true);
         scroll.setFitToHeight(true);
 
         VBox.setVgrow(scroll, Priority.ALWAYS);
 
-        principal.getChildren().addAll(
-                encabezado,
-                scroll
-        );
+        principal.getChildren().addAll(encabezado, scroll);
 
         root.setCenter(principal);
 
@@ -92,17 +88,12 @@ public class DashboardView {
 
         menu.setPadding(new Insets(20));
         menu.setPrefWidth(235);
-
         menu.getStyleClass().add("sidebar");
 
         Label logo = new Label("QualityTrack");
-
         logo.getStyleClass().add("logo");
 
-        Label subtitulo = new Label(
-                "Rendimiento académico"
-        );
-
+        Label subtitulo = new Label("Rendimiento académico");
         subtitulo.getStyleClass().add("sidebar-subtitle");
 
         menu.getChildren().addAll(
@@ -111,11 +102,9 @@ public class DashboardView {
                 new Separator()
         );
 
-        agregarBoton(menu, "Inicio",
-                this::mostrarInicio);
+        agregarBoton(menu, "Inicio", this::mostrarInicio);
 
-        agregarBoton(menu, "Mi perfil",
-                this::mostrarPerfil);
+        agregarBoton(menu, "Mi perfil", this::mostrarPerfil);
 
         agregarBoton(menu, "Asignaturas",
                 () -> abrirModulo("Asignaturas"));
@@ -133,9 +122,7 @@ public class DashboardView {
                 () -> abrirModulo("Reportes"));
 
         Region espacio = new Region();
-
         VBox.setVgrow(espacio, Priority.ALWAYS);
-
         menu.getChildren().add(espacio);
 
         agregarBoton(menu, "Cerrar sesión", () -> {
@@ -147,29 +134,26 @@ public class DashboardView {
                     ButtonType.NO
             );
 
-            confirmacion.showAndWait().ifPresent(
-                    respuesta -> {
+            confirmacion.showAndWait().ifPresent(respuesta -> {
 
-                        if (respuesta == ButtonType.YES) {
-                            cerrarSesion.run();
-                        }
-                    }
-            );
+                if (respuesta == ButtonType.YES) {
+                    cerrarSesion.run();
+                }
+            });
         });
 
         return menu;
     }
 
-    private void agregarBoton(VBox menu,
-                              String texto,
-                              Runnable accion) {
+    private void agregarBoton(
+            VBox menu,
+            String texto,
+            Runnable accion) {
 
         Button boton = new Button(texto);
 
         boton.setMaxWidth(Double.MAX_VALUE);
-
         boton.setAlignment(Pos.CENTER_LEFT);
-
         boton.getStyleClass().add("menu-button");
 
         boton.setOnAction(e -> accion.run());
@@ -180,7 +164,6 @@ public class DashboardView {
     private void mostrar(Node nodo) {
 
         contenido.getChildren().setAll(nodo);
-
         VBox.setVgrow(nodo, Priority.ALWAYS);
     }
 
@@ -200,27 +183,19 @@ public class DashboardView {
         mostrar(perfil.getRoot());
     }
 
-    private VBox crearIndicador(String titulo,
-                                String valor) {
+    private VBox crearIndicador(String titulo, String valor) {
 
         Label etiqueta = new Label(titulo);
-
         Label numero = new Label(valor);
 
         numero.getStyleClass().add("indicator-value");
 
         indicadores.put(titulo, numero);
 
-        VBox tarjeta = new VBox(
-                12,
-                etiqueta,
-                numero
-        );
+        VBox tarjeta = new VBox(12, etiqueta, numero);
 
         tarjeta.setPadding(new Insets(20));
-
         tarjeta.getStyleClass().add("indicator-card");
-
         tarjeta.setMaxWidth(Double.MAX_VALUE);
 
         HBox.setHgrow(tarjeta, Priority.ALWAYS);
@@ -232,10 +207,7 @@ public class DashboardView {
 
         indicadores.clear();
 
-        Label titulo = new Label(
-                "Mi rendimiento académico"
-        );
-
+        Label titulo = new Label("Mi rendimiento académico");
         titulo.getStyleClass().add("page-title");
 
         Label bienvenida = new Label(
@@ -252,10 +224,7 @@ public class DashboardView {
                 crearIndicador("Alertas", "—")
         );
 
-        Label meta = new Label(
-                "Meta académica"
-        );
-
+        Label meta = new Label("Meta académica");
         meta.getStyleClass().add("page-title");
 
         Label descripcion = new Label(
@@ -274,7 +243,6 @@ public class DashboardView {
         );
 
         informacion.setPadding(new Insets(25));
-
         informacion.getStyleClass().add("dashboard-panel");
 
         VBox inicio = new VBox(
@@ -288,13 +256,11 @@ public class DashboardView {
         mostrar(inicio);
     }
 
-    public void actualizarIndicador(String nombre,
-                                    String valor) {
+    public void actualizarIndicador(String nombre, String valor) {
 
         Label indicador = indicadores.get(nombre);
 
         if (indicador != null) {
-
             indicador.setText(valor);
         }
     }
@@ -317,11 +283,12 @@ public class DashboardView {
         } else {
 
             Label titulo = new Label(nombre);
-
             titulo.getStyleClass().add("page-title");
 
             Label mensaje = new Label(
-                    "Módulo pendiente de integración."
+                    usuario == null
+                            ? "Inicia sesión para acceder a este módulo."
+                            : "Módulo pendiente de integración."
             );
 
             mostrar(new VBox(15, titulo, mensaje));
@@ -329,7 +296,6 @@ public class DashboardView {
     }
 
     public BorderPane getRoot() {
-
         return root;
     }
 }
