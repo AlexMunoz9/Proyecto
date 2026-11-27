@@ -18,6 +18,7 @@ import javafx.scene.shape.Rectangle;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 
 public class DashboardView {
@@ -29,30 +30,20 @@ public class DashboardView {
     private final Usuario usuario;
     private final Label nombreUsuario = new Label();
 
-    private final DashboardDao dashboardDao =
-            new DashboardDao();
+    private final DashboardDao dashboardDao = new DashboardDao();
+    private final SeguimientoService seguimientoService = new SeguimientoService();
 
-    private final SeguimientoService seguimientoService =
-            new SeguimientoService();
+    private final Map<String, Function<Long, Node>> modulos = new HashMap<>();
+    private final Map<String, Label> indicadores = new HashMap<>();
 
-    private final Map<String, Function<Long, Node>> modulos =
-            new HashMap<>();
-
-    private final Map<String, Label> indicadores =
-            new HashMap<>();
-
-    private final ComboBox<String> filtroSemestre =
-            new ComboBox<>();
+    private final ComboBox<String> filtroSemestre = new ComboBox<>();
 
     private final ComboBox<DashboardDao.OpcionAsignatura>
             filtroAsignatura = new ComboBox<>();
 
     private final DashboardDao.OpcionAsignatura todas =
             new DashboardDao.OpcionAsignatura(
-                    null,
-                    "Todas las asignaturas",
-                    null,
-                    null
+                    null, "Todas las asignaturas", null, null
             );
 
     private boolean cargandoFiltros = false;
@@ -61,20 +52,19 @@ public class DashboardView {
     private static final String MORADO = "#8b5cf6";
     private static final String TURQUESA = "#14b8a6";
     private static final String VERDE = "#22c55e";
-    private static final String NARANJA = "#f59e0b";
+    private static final String AMARILLO = "#eab308";
+    private static final String NARANJA = "#f97316";
+    private static final String ROJO = "#dc2626";
 
     public DashboardView() {
         this(null, () -> {});
     }
 
-    public DashboardView(
-            Usuario usuario,
-            Runnable cerrarSesion) {
+    public DashboardView(Usuario usuario, Runnable cerrarSesion) {
 
         this.usuario = usuario;
 
         root.getStyleClass().add("app-root");
-
         root.setLeft(crearMenu(cerrarSesion));
 
         VBox principal = new VBox(20);
@@ -83,9 +73,7 @@ public class DashboardView {
         principal.getStyleClass().add("main-area");
 
         nombreUsuario.setText(
-                usuario == null
-                        ? "Vista previa"
-                        : usuario.getNombre()
+                usuario == null ? "Vista previa" : usuario.getNombre()
         );
 
         nombreUsuario.getStyleClass().add("user-label");
@@ -108,12 +96,8 @@ public class DashboardView {
 
         scroll.setFitToWidth(true);
         scroll.setFitToHeight(true);
-
         scroll.getStyleClass().add("dashboard-scroll");
-
-        scroll.setHbarPolicy(
-                ScrollPane.ScrollBarPolicy.NEVER
-        );
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
 
         VBox.setVgrow(scroll, Priority.ALWAYS);
 
@@ -121,16 +105,17 @@ public class DashboardView {
         contenido.setMinWidth(0);
         datosDashboard.setMinWidth(0);
 
-        principal.getChildren().addAll(
-                encabezado,
-                scroll
-        );
+        principal.getChildren().addAll(encabezado, scroll);
 
         root.setCenter(principal);
 
+        // Integración de asignaturas con la carrera actual
+
         registrarModulo(
                 "Asignaturas",
-                id -> new AsignaturasView(id).getRoot()
+                id -> new AsignaturasView(
+                        id, usuario.getCarrera()
+                ).getRoot()
         );
 
         registrarModulo(
@@ -149,7 +134,6 @@ public class DashboardView {
         );
 
         configurarFiltros();
-
         mostrarInicio();
     }
 
@@ -158,9 +142,7 @@ public class DashboardView {
     private Button crearBotonTema() {
 
         Button boton = new Button(
-                TemaUtil.esOscuro()
-                        ? "Modo claro"
-                        : "Modo oscuro"
+                TemaUtil.esOscuro() ? "Modo claro" : "Modo oscuro"
         );
 
         boton.getStyleClass().add("theme-button");
@@ -169,16 +151,9 @@ public class DashboardView {
 
             boolean oscuro = !TemaUtil.esOscuro();
 
-            TemaUtil.cambiarTema(
-                    root.getScene(),
-                    oscuro
-            );
+            TemaUtil.cambiarTema(root.getScene(), oscuro);
 
-            boton.setText(
-                    oscuro
-                            ? "Modo claro"
-                            : "Modo oscuro"
-            );
+            boton.setText(oscuro ? "Modo claro" : "Modo oscuro");
         });
 
         return boton;
@@ -191,7 +166,6 @@ public class DashboardView {
         VBox menu = new VBox(12);
 
         menu.setPadding(new Insets(20));
-
         menu.setPrefWidth(235);
         menu.setMinWidth(235);
         menu.setMaxWidth(235);
@@ -199,62 +173,40 @@ public class DashboardView {
         menu.getStyleClass().add("sidebar");
 
         Label logo = new Label("QualityTrack");
-
         logo.getStyleClass().add("logo");
 
-        Label subtitulo = new Label(
-                "Rendimiento académico"
-        );
-
-        subtitulo.getStyleClass().add(
-                "sidebar-subtitle"
-        );
+        Label subtitulo = new Label("Rendimiento académico");
+        subtitulo.getStyleClass().add("sidebar-subtitle");
 
         menu.getChildren().addAll(
-                logo,
-                subtitulo,
-                new Separator()
+                logo, subtitulo, new Separator()
         );
 
-        agregarBoton(
-                menu,
-                "Inicio",
-                this::mostrarInicio
-        );
+        agregarBoton(menu, "Inicio", this::mostrarInicio);
+        agregarBoton(menu, "Mi perfil", this::mostrarPerfil);
 
         agregarBoton(
-                menu,
-                "Mi perfil",
-                this::mostrarPerfil
-        );
-
-        agregarBoton(
-                menu,
-                "Asignaturas",
+                menu, "Asignaturas",
                 () -> abrirModulo("Asignaturas")
         );
 
         agregarBoton(
-                menu,
-                "Actividades",
+                menu, "Actividades",
                 () -> abrirModulo("Actividades")
         );
 
         agregarBoton(
-                menu,
-                "Seguimiento",
+                menu, "Seguimiento",
                 () -> abrirModulo("Seguimiento")
         );
 
         agregarBoton(
-                menu,
-                "Alertas",
+                menu, "Alertas",
                 () -> abrirModulo("Alertas")
         );
 
         agregarBoton(
-                menu,
-                "Reportes",
+                menu, "Reportes",
                 () -> abrirModulo("Reportes")
         );
 
@@ -266,20 +218,26 @@ public class DashboardView {
 
         agregarBoton(menu, "Cerrar sesión", () -> {
 
+            ButtonType si = new ButtonType(
+                    "Sí", ButtonBar.ButtonData.YES
+            );
+
+            ButtonType no = new ButtonType(
+                    "No", ButtonBar.ButtonData.NO
+            );
+
             Alert confirmacion = new Alert(
                     Alert.AlertType.CONFIRMATION,
                     "¿Deseas cerrar sesión?",
-                    ButtonType.YES,
-                    ButtonType.NO
+                    si, no
             );
 
             confirmacion.setTitle("QualityTrack");
             confirmacion.setHeaderText(null);
 
-            if (confirmacion.showAndWait()
-                    .orElse(ButtonType.NO)
-                    == ButtonType.YES) {
+            configurarDialogo(confirmacion);
 
+            if (confirmacion.showAndWait().orElse(no) == si) {
                 cerrarSesion.run();
             }
         });
@@ -288,15 +246,12 @@ public class DashboardView {
     }
 
     private void agregarBoton(
-            VBox menu,
-            String texto,
-            Runnable accion) {
+            VBox menu, String texto, Runnable accion) {
 
         Button boton = new Button(texto);
 
         boton.setMaxWidth(Double.MAX_VALUE);
         boton.setAlignment(Pos.CENTER_LEFT);
-
         boton.getStyleClass().add("menu-button");
 
         boton.setOnAction(e -> accion.run());
@@ -310,22 +265,19 @@ public class DashboardView {
 
         VBox.setVgrow(nodo, Priority.ALWAYS);
 
-        if (contenido.getParent() != null) {
+        Node padre = contenido.getParent();
 
-            Node padre = contenido.getParent();
+        while (padre != null) {
 
-            while (padre != null) {
+            if (padre instanceof ScrollPane scroll) {
 
-                if (padre instanceof ScrollPane scroll) {
+                scroll.setVvalue(0);
+                scroll.setHvalue(0);
 
-                    scroll.setVvalue(0);
-                    scroll.setHvalue(0);
-
-                    break;
-                }
-
-                padre = padre.getParent();
+                break;
             }
+
+            padre = padre.getParent();
         }
     }
 
@@ -337,11 +289,51 @@ public class DashboardView {
             return;
         }
 
+        String carreraAnterior = usuario.getCarrera();
+
         PerfilView perfil = new PerfilView(
                 usuario,
-                actualizado -> nombreUsuario.setText(
-                        actualizado.getNombre()
-                )
+                actualizado -> {
+
+                    nombreUsuario.setText(
+                            actualizado.getNombre()
+                    );
+
+                    usuario.setCarrera(
+                            actualizado.getCarrera()
+                    );
+
+                    // Detectar cambio de carrera
+
+                    if (!Objects.equals(
+                            carreraAnterior,
+                            actualizado.getCarrera()
+                    )) {
+
+                        cargandoFiltros = true;
+
+                        try {
+
+                            filtroSemestre.setValue(
+                                    "Todos los semestres"
+                            );
+
+                            filtroAsignatura.getItems().setAll(todas);
+                            filtroAsignatura.setValue(todas);
+
+                            datosDashboard.getChildren().clear();
+                            indicadores.clear();
+
+                        } finally {
+
+                            cargandoFiltros = false;
+                        }
+
+                        // Actualizar el dashboard
+
+                        mostrarInicio();
+                    }
+                }
         );
 
         mostrar(perfil.getRoot());
@@ -351,20 +343,13 @@ public class DashboardView {
 
     private void configurarFiltros() {
 
-        filtroSemestre.getItems().add(
-                "Todos los semestres"
-        );
+        filtroSemestre.getItems().add("Todos los semestres");
 
         for (int i = 1; i <= 10; i++) {
-
-            filtroSemestre.getItems().add(
-                    "Semestre " + i
-            );
+            filtroSemestre.getItems().add("Semestre " + i);
         }
 
-        filtroSemestre.setValue(
-                "Todos los semestres"
-        );
+        filtroSemestre.setValue("Todos los semestres");
 
         filtroAsignatura.getItems().add(todas);
         filtroAsignatura.setValue(todas);
@@ -378,7 +363,6 @@ public class DashboardView {
                     if (!cargandoFiltros) {
 
                         cargarFiltroAsignaturas(false);
-
                         cargarDashboard();
                     }
                 }
@@ -388,7 +372,6 @@ public class DashboardView {
                 (obs, anterior, actual) -> {
 
                     if (!cargandoFiltros) {
-
                         cargarDashboard();
                     }
                 }
@@ -399,15 +382,11 @@ public class DashboardView {
 
         String valor = filtroSemestre.getValue();
 
-        if (valor == null
-                || valor.equals("Todos los semestres")) {
-
+        if (valor == null || valor.equals("Todos los semestres")) {
             return null;
         }
 
-        return Integer.parseInt(
-                valor.replace("Semestre ", "")
-        );
+        return Integer.parseInt(valor.replace("Semestre ", ""));
     }
 
     private Long obtenerAsignaturaId() {
@@ -415,13 +394,10 @@ public class DashboardView {
         DashboardDao.OpcionAsignatura opcion =
                 filtroAsignatura.getValue();
 
-        return opcion == null
-                ? null
-                : opcion.id();
+        return opcion == null ? null : opcion.id();
     }
 
-    private void cargarFiltroAsignaturas(
-            boolean conservarSeleccion) {
+    private void cargarFiltroAsignaturas(boolean conservarSeleccion) {
 
         if (usuario == null) {
             return;
@@ -432,26 +408,20 @@ public class DashboardView {
         try {
 
             Long anterior = conservarSeleccion
-                    ? obtenerAsignaturaId()
-                    : null;
+                    ? obtenerAsignaturaId() : null;
 
             List<DashboardDao.OpcionAsignatura> lista =
                     dashboardDao.listarAsignaturas(
-                            usuario.getId(),
-                            obtenerSemestre()
+                            usuario.getId(), obtenerSemestre()
                     );
 
             filtroAsignatura.getItems().clear();
-
             filtroAsignatura.getItems().add(todas);
-
             filtroAsignatura.getItems().addAll(lista);
 
             filtroAsignatura.setValue(
                     lista.stream()
-                            .filter(a ->
-                                    a.id().equals(anterior)
-                            )
+                            .filter(a -> Objects.equals(a.id(), anterior))
                             .findFirst()
                             .orElse(todas)
             );
@@ -468,33 +438,20 @@ public class DashboardView {
 
     private VBox crearPanelFiltros() {
 
-        Label titulo = new Label(
-                "Filtros académicos"
-        );
+        Label titulo = new Label("Filtros académicos");
 
         titulo.getStyleClass().add("panel-title");
 
         VBox campoSemestre = new VBox(
-                8,
-                new Label("Semestre"),
-                filtroSemestre
+                8, new Label("Semestre"), filtroSemestre
         );
 
         VBox campoAsignatura = new VBox(
-                8,
-                new Label("Asignatura"),
-                filtroAsignatura
+                8, new Label("Asignatura"), filtroAsignatura
         );
 
-        HBox.setHgrow(
-                campoSemestre,
-                Priority.ALWAYS
-        );
-
-        HBox.setHgrow(
-                campoAsignatura,
-                Priority.ALWAYS
-        );
+        HBox.setHgrow(campoSemestre, Priority.ALWAYS);
+        HBox.setHgrow(campoAsignatura, Priority.ALWAYS);
 
         campoSemestre.setMaxWidth(Double.MAX_VALUE);
         campoAsignatura.setMaxWidth(Double.MAX_VALUE);
@@ -506,7 +463,6 @@ public class DashboardView {
         actualizar.setOnAction(e -> {
 
             cargarFiltroAsignaturas(true);
-
             cargarDashboard();
         });
 
@@ -518,14 +474,11 @@ public class DashboardView {
 
             cargandoFiltros = true;
 
-            filtroSemestre.setValue(
-                    "Todos los semestres"
-            );
+            filtroSemestre.setValue("Todos los semestres");
 
             cargandoFiltros = false;
 
             cargarFiltroAsignaturas(false);
-
             cargarDashboard();
         });
 
@@ -539,14 +492,9 @@ public class DashboardView {
 
         filtros.setAlignment(Pos.BOTTOM_LEFT);
 
-        VBox panel = new VBox(
-                15,
-                titulo,
-                filtros
-        );
+        VBox panel = new VBox(15, titulo, filtros);
 
         panel.getStyleClass().add("dashboard-panel");
-
         panel.setPadding(new Insets(20));
 
         return panel;
@@ -556,33 +504,24 @@ public class DashboardView {
 
     private void mostrarInicio() {
 
-        Label titulo = new Label(
-                "Mi rendimiento académico"
-        );
+        Label titulo = new Label("Mi rendimiento académico");
 
         titulo.getStyleClass().add("page-title");
 
         Label bienvenida = new Label(
                 usuario == null
                         ? "Bienvenido a QualityTrack"
-                        : "Bienvenido, "
-                        + nombreUsuario.getText()
+                        : "Bienvenido, " + nombreUsuario.getText()
         );
 
         bienvenida.getStyleClass().add("page-subtitle");
 
-        VBox inicio = new VBox(
-                20,
-                titulo,
-                bienvenida
-        );
+        VBox inicio = new VBox(20, titulo, bienvenida);
 
         inicio.setMinWidth(0);
 
         separarDePadre(filtroSemestre);
-
         separarDePadre(filtroAsignatura);
-
         separarDePadre(datosDashboard);
 
         if (usuario == null) {
@@ -600,21 +539,18 @@ public class DashboardView {
         }
 
         inicio.getChildren().addAll(
-                crearPanelFiltros(),
-                datosDashboard
+                crearPanelFiltros(), datosDashboard
         );
 
         mostrar(inicio);
 
         cargarFiltroAsignaturas(true);
-
         cargarDashboard();
     }
 
     private void separarDePadre(Node nodo) {
 
         if (nodo.getParent() instanceof Pane padre) {
-
             padre.getChildren().remove(nodo);
         }
     }
@@ -628,102 +564,45 @@ public class DashboardView {
         }
 
         datosDashboard.getChildren().clear();
-
         indicadores.clear();
 
         try {
 
             Integer semestre = obtenerSemestre();
-
             Long asignaturaId = obtenerAsignaturaId();
 
             DashboardDao.Resumen resumen =
                     dashboardDao.obtenerResumen(
-                            usuario.getId(),
-                            semestre,
-                            asignaturaId
+                            usuario.getId(), semestre, asignaturaId
                     );
 
             List<DashboardDao.Rendimiento> rendimiento =
                     dashboardDao.obtenerRendimiento(
-                            usuario.getId(),
-                            semestre,
-                            asignaturaId
+                            usuario.getId(), semestre, asignaturaId
                     );
 
             String cantidadAlertas = obtenerCantidadAlertas(
-                    semestre,
-                    asignaturaId
+                    semestre, asignaturaId
             );
 
-            VBox tarjetaAlertas = crearIndicador(
-                    "Alertas",
-                    cantidadAlertas
-            );
-
-            tarjetaAlertas.setOnMouseClicked(
-                    e -> abrirModulo("Alertas")
-            );
-
-            tarjetaAlertas.setStyle(
-                    "-fx-cursor: hand;"
-            );
-
-            Tooltip.install(
-                    tarjetaAlertas,
-                    new Tooltip(
-                            "Haz clic para consultar "
-                                    + "las alertas académicas."
-                    )
-            );
-
-            HBox tarjetas = new HBox(
-                    15,
-
-                    crearIndicador(
-                            "Asignaturas",
-                            String.valueOf(
-                                    resumen.asignaturas()
-                            )
-                    ),
-
-                    crearIndicador(
-                            "Actividades",
-                            String.valueOf(
-                                    resumen.actividades()
-                            )
-                    ),
-
-                    crearIndicador(
-                            "Rendimiento general",
-                            resumen.promedio() == null
-                                    ? "—"
-                                    : String.format(
-                                    "%.1f%%",
-                                    resumen.promedio()
-                            )
-                    ),
-
-                    tarjetaAlertas
+            GridPane tarjetas = crearIndicadoresPrincipales(
+                    resumen, cantidadAlertas
             );
 
             Label aclaracion = new Label(
-                    "El rendimiento se calcula sobre "
-                            + "las actividades calificadas "
-                            + "de la selección actual."
+                    "El rendimiento se calcula sobre los puntos "
+                            + "evaluados de la selección actual. "
+                            + "Las actividades no entregadas "
+                            + "cuentan como cero puntos. "
+                            + "Las actividades pendientes de calificación "
+                            + "no reducen el rendimiento."
             );
 
-            aclaracion.getStyleClass().add(
-                    "page-subtitle"
-            );
-
+            aclaracion.getStyleClass().add("page-subtitle");
             aclaracion.setWrapText(true);
 
-            VBox barras =
-                    crearGraficoRendimiento(rendimiento);
-
-            VBox circular =
-                    crearGraficoActividades(resumen);
+            VBox barras = crearGraficoRendimiento(rendimiento);
+            VBox circular = crearGraficoActividades(resumen);
 
             barras.setMinWidth(0);
             circular.setMinWidth(0);
@@ -732,33 +611,30 @@ public class DashboardView {
 
             graficos.setHgap(20);
 
-            ColumnConstraints izquierda =
-                    new ColumnConstraints();
+            ColumnConstraints izquierda = new ColumnConstraints();
 
             izquierda.setPercentWidth(65);
             izquierda.setHgrow(Priority.ALWAYS);
             izquierda.setMinWidth(0);
 
-            ColumnConstraints derecha =
-                    new ColumnConstraints();
+            ColumnConstraints derecha = new ColumnConstraints();
 
             derecha.setPercentWidth(35);
             derecha.setHgrow(Priority.ALWAYS);
             derecha.setMinWidth(0);
 
             graficos.getColumnConstraints().addAll(
-                    izquierda,
-                    derecha
+                    izquierda, derecha
             );
 
             graficos.add(barras, 0, 0);
-
             graficos.add(circular, 1, 0);
 
             datosDashboard.getChildren().addAll(
                     tarjetas,
                     aclaracion,
                     graficos,
+                    crearPanelEstadisticas(resumen),
                     crearPanelProgreso(rendimiento),
                     crearPanelMeta()
             );
@@ -768,27 +644,110 @@ public class DashboardView {
             mostrarError(e);
 
             datosDashboard.getChildren().add(
-                    new Label(
-                            "No se pudieron cargar los datos."
-                    )
+                    new Label("No se pudieron cargar los datos.")
             );
         }
     }
 
-    // Consultar la cantidad de alertas académicas
+    // Indicadores principales
+
+    private GridPane crearIndicadoresPrincipales(
+            DashboardDao.Resumen resumen,
+            String cantidadAlertas) {
+
+        GridPane tarjetas = crearCuadricula(4);
+
+        VBox tarjetaAlertas = crearIndicador(
+                "Alertas", cantidadAlertas
+        );
+
+        tarjetaAlertas.setOnMouseClicked(
+                e -> abrirModulo("Alertas")
+        );
+
+        tarjetaAlertas.setStyle("-fx-cursor: hand;");
+
+        Tooltip.install(
+                tarjetaAlertas,
+                new Tooltip(
+                        "Haz clic para consultar las alertas académicas."
+                )
+        );
+
+        tarjetas.add(
+                crearIndicador(
+                        "Asignaturas",
+                        String.valueOf(resumen.asignaturas())
+                ), 0, 0
+        );
+
+        tarjetas.add(
+                crearIndicador(
+                        "Actividades",
+                        String.valueOf(resumen.actividades())
+                ), 1, 0
+        );
+
+        tarjetas.add(
+                crearIndicador(
+                        "Rendimiento general",
+                        resumen.promedio() == null
+                                ? "Sin datos"
+                                : String.format("%.1f%%", resumen.promedio())
+                ), 2, 0
+        );
+
+        tarjetas.add(tarjetaAlertas, 3, 0);
+
+        tarjetas.add(
+                crearIndicador(
+                        "No entregadas",
+                        String.valueOf(resumen.noEntregadas()),
+                        resumen.noEntregadas() > 0
+                                ? "academic-danger" : null
+                ), 0, 1
+        );
+
+        tarjetas.add(
+                crearIndicador(
+                        "Entregas tardías",
+                        String.valueOf(resumen.entregasTardias()),
+                        resumen.entregasTardias() > 0
+                                ? "academic-warning" : null
+                ), 1, 1
+        );
+
+        tarjetas.add(
+                crearIndicador(
+                        "Actividades vencidas",
+                        String.valueOf(resumen.vencidas()),
+                        resumen.vencidas() > 0
+                                ? "academic-warning" : null
+                ), 2, 1
+        );
+
+        tarjetas.add(
+                crearIndicador(
+                        "Puntos perdidos",
+                        formato(resumen.puntosPerdidos()),
+                        resumen.puntosPerdidos() > 0
+                                ? "academic-danger" : null
+                ), 3, 1
+        );
+
+        return tarjetas;
+    }
+
+    // Cantidad de alertas
 
     private String obtenerCantidadAlertas(
-            Integer semestre,
-            Long asignaturaId) {
+            Integer semestre, Long asignaturaId) {
 
         try {
 
-            long cantidad =
-                    seguimientoService.contarAlertas(
-                            usuario.getId(),
-                            semestre,
-                            asignaturaId
-                    );
+            long cantidad = seguimientoService.contarAlertas(
+                    usuario.getId(), semestre, asignaturaId
+            );
 
             return String.valueOf(cantidad);
 
@@ -800,40 +759,63 @@ public class DashboardView {
         }
     }
 
+    // Crear cuadrículas
+
+    private GridPane crearCuadricula(int columnas) {
+
+        GridPane grid = new GridPane();
+
+        grid.setHgap(15);
+        grid.setVgap(15);
+
+        for (int i = 0; i < columnas; i++) {
+
+            ColumnConstraints columna = new ColumnConstraints();
+
+            columna.setPercentWidth(100.0 / columnas);
+            columna.setHgrow(Priority.ALWAYS);
+            columna.setMinWidth(0);
+
+            grid.getColumnConstraints().add(columna);
+        }
+
+        return grid;
+    }
+
     // Indicadores
 
+    private VBox crearIndicador(String titulo, String valor) {
+
+        return crearIndicador(titulo, valor, null);
+    }
+
     private VBox crearIndicador(
-            String titulo,
-            String valor) {
+            String titulo, String valor, String clase) {
 
         Label etiqueta = new Label(titulo);
 
-        etiqueta.getStyleClass().add(
-                "indicator-title"
-        );
-
+        etiqueta.getStyleClass().add("indicator-title");
         etiqueta.setWrapText(true);
 
         Label numero = new Label(valor);
 
-        numero.getStyleClass().add(
-                "indicator-value"
-        );
+        numero.getStyleClass().add("indicator-value");
+        numero.setWrapText(true);
+
+        if (clase != null) {
+            numero.getStyleClass().add(clase);
+        }
 
         indicadores.put(titulo, numero);
 
-        VBox tarjeta = new VBox(
-                12,
-                etiqueta,
-                numero
-        );
+        VBox tarjeta = new VBox(12, etiqueta, numero);
 
         tarjeta.getStyleClass().add("indicator-card");
-
         tarjeta.setMaxWidth(Double.MAX_VALUE);
         tarjeta.setMinWidth(0);
 
         HBox.setHgrow(tarjeta, Priority.ALWAYS);
+        GridPane.setHgrow(tarjeta, Priority.ALWAYS);
 
         return tarjeta;
     }
@@ -843,9 +825,7 @@ public class DashboardView {
     private VBox crearGraficoRendimiento(
             List<DashboardDao.Rendimiento> rendimiento) {
 
-        Label titulo = new Label(
-                "Rendimiento por asignatura"
-        );
+        Label titulo = new Label("Rendimiento por asignatura");
 
         titulo.getStyleClass().add("panel-title");
 
@@ -857,8 +837,7 @@ public class DashboardView {
 
             panel.getChildren().add(
                     new Label(
-                            "No hay asignaturas para "
-                                    + "los filtros seleccionados."
+                            "No hay asignaturas para los filtros seleccionados."
                     )
             );
 
@@ -869,11 +848,7 @@ public class DashboardView {
 
         ejeX.setTickLabelRotation(-30);
 
-        NumberAxis ejeY = new NumberAxis(
-                0,
-                100,
-                20
-        );
+        NumberAxis ejeY = new NumberAxis(0, 100, 20);
 
         ejeY.setLabel("Puntos acumulados");
 
@@ -892,80 +867,50 @@ public class DashboardView {
         grafico.setMinHeight(350);
 
         double ancho = Math.max(
-                420,
-                rendimiento.size() * 165.0
+                420, rendimiento.size() * 165.0
         );
 
         grafico.setMinWidth(ancho);
         grafico.setPrefWidth(ancho);
 
-        XYChart.Series<String, Number> corte1 =
-                new XYChart.Series<>();
+        XYChart.Series<String, Number> corte1 = new XYChart.Series<>();
+        XYChart.Series<String, Number> corte2 = new XYChart.Series<>();
+        XYChart.Series<String, Number> corte3 = new XYChart.Series<>();
 
         corte1.setName("Corte 1");
-
-        XYChart.Series<String, Number> corte2 =
-                new XYChart.Series<>();
-
         corte2.setName("Corte 2");
-
-        XYChart.Series<String, Number> corte3 =
-                new XYChart.Series<>();
-
         corte3.setName("Corte 3");
 
         for (DashboardDao.Rendimiento dato : rendimiento) {
 
             String nombre = dato.asignatura();
-
             String corto = abreviarAsignatura(nombre);
-
-            String categoria =
-                    corto + " #" + dato.id();
+            String categoria = corto + " #" + dato.id();
 
             agregarBarra(
-                    corte1,
-                    categoria,
-                    nombre,
-                    "Corte 1",
-                    dato.corte1(),
-                    AZUL
+                    corte1, categoria, nombre,
+                    "Corte 1", dato.corte1(), AZUL
             );
 
             agregarBarra(
-                    corte2,
-                    categoria,
-                    nombre,
-                    "Corte 2",
-                    dato.corte2(),
-                    MORADO
+                    corte2, categoria, nombre,
+                    "Corte 2", dato.corte2(), MORADO
             );
 
             agregarBarra(
-                    corte3,
-                    categoria,
-                    nombre,
-                    "Corte 3",
-                    dato.corte3(),
-                    TURQUESA
+                    corte3, categoria, nombre,
+                    "Corte 3", dato.corte3(), TURQUESA
             );
         }
 
-        grafico.getData().addAll(
-                corte1,
-                corte2,
-                corte3
-        );
+        grafico.getData().addAll(corte1, corte2, corte3);
 
-        ScrollPane desplazamiento =
-                new ScrollPane(grafico);
+        ScrollPane desplazamiento = new ScrollPane(grafico);
 
         desplazamiento.setFitToWidth(true);
         desplazamiento.setFitToHeight(true);
-
         desplazamiento.setPrefHeight(380);
         desplazamiento.setMinHeight(380);
-
         desplazamiento.setMinWidth(0);
 
         desplazamiento.setHbarPolicy(
@@ -976,17 +921,12 @@ public class DashboardView {
                 ScrollPane.ScrollBarPolicy.NEVER
         );
 
-        desplazamiento.getStyleClass().add(
-                "dashboard-scroll"
-        );
+        desplazamiento.getStyleClass().add("dashboard-scroll");
 
         FlowPane leyenda = new FlowPane(
                 15, 10,
-
                 crearLeyenda("Corte 1", AZUL),
-
                 crearLeyenda("Corte 2", MORADO),
-
                 crearLeyenda("Corte 3", TURQUESA)
         );
 
@@ -995,20 +935,15 @@ public class DashboardView {
         Label descripcion = new Label(
                 "Coloca el cursor sobre una barra "
                         + "para consultar los puntos exactos. "
-                        + "Los cortes sin calificaciones "
-                        + "muestran 0 puntos acumulados."
+                        + "Los cortes sin puntos obtenidos "
+                        + "muestran cero puntos acumulados."
         );
 
         descripcion.setWrapText(true);
-
-        descripcion.getStyleClass().add(
-                "page-subtitle"
-        );
+        descripcion.getStyleClass().add("page-subtitle");
 
         panel.getChildren().addAll(
-                desplazamiento,
-                leyenda,
-                descripcion
+                desplazamiento, leyenda, descripcion
         );
 
         return panel;
@@ -1023,10 +958,7 @@ public class DashboardView {
             String color) {
 
         XYChart.Data<String, Number> dato =
-                new XYChart.Data<>(
-                        categoria,
-                        puntos
-                );
+                new XYChart.Data<>(categoria, puntos);
 
         dato.nodeProperty().addListener(
                 (obs, anterior, actual) -> {
@@ -1034,21 +966,15 @@ public class DashboardView {
                     if (actual != null) {
 
                         actual.setStyle(
-                                "-fx-bar-fill: "
-                                        + color + ";"
+                                "-fx-bar-fill: " + color + ";"
                         );
 
                         Tooltip.install(
                                 actual,
                                 new Tooltip(
-                                        asignatura
-                                                + "\n"
-                                                + corte
-                                                + ": "
-                                                + String.format(
-                                                "%.2f",
-                                                puntos
-                                        )
+                                        asignatura + "\n"
+                                                + corte + ": "
+                                                + formato(puntos)
                                                 + " / 100 puntos"
                                 )
                         );
@@ -1089,9 +1015,7 @@ public class DashboardView {
     private VBox crearGraficoActividades(
             DashboardDao.Resumen resumen) {
 
-        Label titulo = new Label(
-                "Estado de actividades"
-        );
+        Label titulo = new Label("Estado de actividades");
 
         titulo.getStyleClass().add("panel-title");
 
@@ -1105,38 +1029,39 @@ public class DashboardView {
         grafico.setLegendVisible(false);
         grafico.setLabelsVisible(false);
 
-        grafico.setPrefHeight(300);
-        grafico.setMinHeight(280);
-
+        grafico.setPrefHeight(280);
+        grafico.setMinHeight(260);
         grafico.setMinWidth(0);
 
         agregarPorcion(
-                grafico,
-                "Pendientes",
-                resumen.pendientes(),
-                NARANJA
+                grafico, "Pendientes",
+                resumen.pendientes(), AMARILLO
         );
 
         agregarPorcion(
-                grafico,
-                "Entregadas",
-                resumen.entregadas(),
-                AZUL
+                grafico, "Entregadas",
+                resumen.entregadas(), AZUL
         );
 
         agregarPorcion(
-                grafico,
-                "Calificadas",
-                resumen.calificadas(),
-                VERDE
+                grafico, "Calificadas",
+                resumen.calificadas(), VERDE
+        );
+
+        agregarPorcion(
+                grafico, "No entregadas",
+                resumen.noEntregadas(), ROJO
+        );
+
+        agregarPorcion(
+                grafico, "Entrega tardía",
+                resumen.tardiasSinCalificar(), NARANJA
         );
 
         if (resumen.actividades() == 0) {
 
             panel.getChildren().add(
-                    new Label(
-                            "No hay actividades registradas."
-                    )
+                    new Label("No hay actividades registradas.")
             );
 
         } else {
@@ -1145,28 +1070,34 @@ public class DashboardView {
         }
 
         VBox leyenda = new VBox(
-                15,
-
+                12,
                 crearFilaEstado(
-                        "Pendientes",
-                        resumen.pendientes(),
-                        NARANJA
+                        "Pendientes", resumen.pendientes(), AMARILLO
                 ),
-
                 crearFilaEstado(
-                        "Entregadas",
-                        resumen.entregadas(),
-                        AZUL
+                        "Entregadas", resumen.entregadas(), AZUL
                 ),
-
                 crearFilaEstado(
-                        "Calificadas",
-                        resumen.calificadas(),
-                        VERDE
+                        "Calificadas", resumen.calificadas(), VERDE
+                ),
+                crearFilaEstado(
+                        "No entregadas", resumen.noEntregadas(), ROJO
+                ),
+                crearFilaEstado(
+                        "Tardías sin calificar",
+                        resumen.tardiasSinCalificar(), NARANJA
                 )
         );
 
-        panel.getChildren().add(leyenda);
+        Label aclaracion = new Label(
+                "Las entregas tardías que ya tienen nota "
+                        + "se incluyen en las actividades calificadas."
+        );
+
+        aclaracion.getStyleClass().add("page-subtitle");
+        aclaracion.setWrapText(true);
+
+        panel.getChildren().addAll(leyenda, aclaracion);
 
         return panel;
     }
@@ -1181,26 +1112,15 @@ public class DashboardView {
             return;
         }
 
-        PieChart.Data dato = new PieChart.Data(
-                nombre,
-                cantidad
-        );
+        PieChart.Data dato = new PieChart.Data(nombre, cantidad);
 
         dato.nodeProperty().addListener(
                 (obs, anterior, actual) -> {
 
                     if (actual != null) {
 
-                        actual.setStyle(
-                                "-fx-pie-color: "
-                                        + color + ";"
-                        );
-
-                        Tooltip.install(
-                                actual,
-                                new Tooltip(
-                                        nombre + ": " + cantidad
-                                )
+                        configurarPorcion(
+                                actual, nombre, cantidad, color
                         );
                     }
                 }
@@ -1210,32 +1130,42 @@ public class DashboardView {
 
         if (dato.getNode() != null) {
 
-            dato.getNode().setStyle(
-                    "-fx-pie-color: " + color + ";"
+            configurarPorcion(
+                    dato.getNode(), nombre, cantidad, color
             );
         }
     }
 
-    // Leyendas de gráficos
-
-    private HBox crearLeyenda(
+    private void configurarPorcion(
+            Node nodo,
             String nombre,
+            long cantidad,
             String color) {
 
+        nodo.setStyle("-fx-pie-color: " + color + ";");
+
+        Tooltip.install(
+                nodo,
+                new Tooltip(nombre + ": " + cantidad)
+        );
+    }
+
+    // Leyendas de gráficos
+
+    private HBox crearLeyenda(String nombre, String color) {
+
         Rectangle cuadrado = new Rectangle(
-                12,
-                12,
-                Color.web(color)
+                12, 12, Color.web(color)
         );
 
         cuadrado.setArcWidth(4);
         cuadrado.setArcHeight(4);
 
-        HBox fila = new HBox(
-                8,
-                cuadrado,
-                new Label(nombre)
-        );
+        Label etiqueta = new Label(nombre);
+
+        etiqueta.setWrapText(true);
+
+        HBox fila = new HBox(8, cuadrado, etiqueta);
 
         fila.setAlignment(Pos.CENTER_LEFT);
 
@@ -1243,22 +1173,15 @@ public class DashboardView {
     }
 
     private HBox crearFilaEstado(
-            String nombre,
-            long cantidad,
-            String color) {
+            String nombre, long cantidad, String color) {
 
-        HBox etiqueta = crearLeyenda(
-                nombre,
-                color
-        );
+        HBox etiqueta = crearLeyenda(nombre, color);
 
         Region espacio = new Region();
 
         HBox.setHgrow(espacio, Priority.ALWAYS);
 
-        Label numero = new Label(
-                String.valueOf(cantidad)
-        );
+        Label numero = new Label(String.valueOf(cantidad));
 
         numero.setStyle(
                 "-fx-font-weight: bold;"
@@ -1266,10 +1189,7 @@ public class DashboardView {
         );
 
         HBox fila = new HBox(
-                10,
-                etiqueta,
-                espacio,
-                numero
+                10, etiqueta, espacio, numero
         );
 
         fila.setAlignment(Pos.CENTER_LEFT);
@@ -1277,42 +1197,170 @@ public class DashboardView {
         return fila;
     }
 
+    // Estadísticas académicas
+
+    private VBox crearPanelEstadisticas(
+            DashboardDao.Resumen resumen) {
+
+        Label titulo = new Label("Estadísticas académicas");
+
+        titulo.getStyleClass().add("panel-title");
+
+        Label descripcion = new Label(
+                "Resumen de los puntos evaluados "
+                        + "y los hábitos de entrega."
+        );
+
+        descripcion.getStyleClass().add("page-subtitle");
+        descripcion.setWrapText(true);
+
+        GridPane datos = crearCuadricula(3);
+
+        datos.add(
+                crearDato(
+                        "Puntos evaluados",
+                        formato(resumen.puntosEvaluados()),
+                        null
+                ), 0, 0
+        );
+
+        datos.add(
+                crearDato(
+                        "Puntos obtenidos",
+                        formato(resumen.puntosObtenidos()),
+                        "academic-success"
+                ), 1, 0
+        );
+
+        datos.add(
+                crearDato(
+                        "Puntos perdidos",
+                        formato(resumen.puntosPerdidos()),
+                        resumen.puntosPerdidos() > 0
+                                ? "academic-danger" : null
+                ), 2, 0
+        );
+
+        long entregadasTotales =
+                resumen.entregadas()
+                        + resumen.calificadas()
+                        + resumen.tardiasSinCalificar();
+
+        long entregadasATiempo = Math.max(
+                0, entregadasTotales - resumen.entregasTardias()
+        );
+
+        long actividadesResueltas =
+                entregadasTotales + resumen.noEntregadas();
+
+        String puntualidad = entregadasTotales == 0
+                ? "Sin datos"
+                : String.format(
+                "%.1f%%",
+                entregadasATiempo * 100.0 / entregadasTotales
+        );
+
+        String cumplimiento = actividadesResueltas == 0
+                ? "Sin datos"
+                : String.format(
+                "%.1f%%",
+                entregadasTotales * 100.0 / actividadesResueltas
+        );
+
+        datos.add(
+                crearDato("Puntualidad", puntualidad, null),
+                0, 1
+        );
+
+        datos.add(
+                crearDato("Cumplimiento", cumplimiento, null),
+                1, 1
+        );
+
+        datos.add(
+                crearDato(
+                        "Entregadas sin calificar",
+                        String.valueOf(
+                                resumen.entregadas()
+                                        + resumen.tardiasSinCalificar()
+                        ),
+                        null
+                ), 2, 1
+        );
+
+        Label aclaracion = new Label(
+                "La puntualidad considera las actividades "
+                        + "entregadas a tiempo respecto al total entregado. "
+                        + "El cumplimiento incluye las actividades "
+                        + "entregadas y no entregadas. "
+                        + "Las pendientes todavía no se consideran "
+                        + "actividades resueltas."
+        );
+
+        aclaracion.setWrapText(true);
+        aclaracion.getStyleClass().add("page-subtitle");
+
+        VBox panel = new VBox(
+                15, titulo, descripcion, datos, aclaracion
+        );
+
+        panel.getStyleClass().add("dashboard-panel");
+        panel.setPadding(new Insets(20));
+
+        return panel;
+    }
+
+    private VBox crearDato(
+            String titulo, String valor, String clase) {
+
+        Label etiqueta = new Label(titulo);
+
+        etiqueta.getStyleClass().add("page-subtitle");
+        etiqueta.setWrapText(true);
+
+        Label numero = new Label(valor);
+
+        numero.getStyleClass().add("academic-value");
+        numero.setWrapText(true);
+
+        if (clase != null) {
+            numero.getStyleClass().add(clase);
+        }
+
+        VBox dato = new VBox(8, etiqueta, numero);
+
+        dato.getStyleClass().add("progress-card");
+        dato.setPadding(new Insets(15));
+        dato.setMinWidth(0);
+        dato.setMaxWidth(Double.MAX_VALUE);
+
+        return dato;
+    }
+
     // Progreso académico
 
     private VBox crearPanelProgreso(
             List<DashboardDao.Rendimiento> rendimiento) {
 
-        Label titulo = new Label(
-                "Progreso hacia la aprobación"
-        );
+        Label titulo = new Label("Progreso hacia la aprobación");
 
         titulo.getStyleClass().add("panel-title");
 
         Label descripcion = new Label(
-                "Meta académica: 210 puntos "
-                        + "acumulados por asignatura."
+                "Meta académica: 210 puntos acumulados por asignatura."
         );
 
-        descripcion.getStyleClass().add(
-                "page-subtitle"
-        );
+        descripcion.getStyleClass().add("page-subtitle");
 
-        VBox panel = new VBox(
-                20,
-                titulo,
-                descripcion
-        );
+        VBox panel = new VBox(20, titulo, descripcion);
 
         panel.getStyleClass().add("dashboard-panel");
-
         panel.setMinWidth(0);
 
         if (rendimiento.isEmpty()) {
 
             panel.getChildren().add(
-                    new Label(
-                            "No hay asignaturas disponibles."
-                    )
+                    new Label("No hay asignaturas disponibles.")
             );
 
             return panel;
@@ -1320,9 +1368,7 @@ public class DashboardView {
 
         for (DashboardDao.Rendimiento dato : rendimiento) {
 
-            Label nombre = new Label(
-                    dato.asignatura()
-            );
+            Label nombre = new Label(dato.asignatura());
 
             nombre.setStyle(
                     "-fx-font-size: 15px;"
@@ -1332,35 +1378,42 @@ public class DashboardView {
             nombre.setWrapText(true);
 
             Label puntos = new Label(
-                    String.format(
-                            "%.1f / 210 puntos",
-                            dato.total()
-                    )
+                    String.format("%.1f / 210 puntos", dato.total())
             );
 
             Region espacio = new Region();
 
-            HBox.setHgrow(
-                    espacio,
-                    Priority.ALWAYS
-            );
+            HBox.setHgrow(espacio, Priority.ALWAYS);
 
             HBox encabezado = new HBox(
-                    15,
-                    nombre,
-                    espacio,
-                    puntos
+                    15, nombre, espacio, puntos
             );
 
             encabezado.setAlignment(Pos.CENTER_LEFT);
 
-            String color = dato.total() >= 210
-                    ? VERDE
-                    : AZUL;
+            boolean metaAlcanzada =
+                    dato.total() >= 210 - 0.000001;
+
+            boolean imposible =
+                    dato.faltantes() > dato.disponibles() + 0.000001;
+
+            String color;
+
+            if (metaAlcanzada) {
+
+                color = VERDE;
+
+            } else if (imposible) {
+
+                color = ROJO;
+
+            } else {
+
+                color = AZUL;
+            }
 
             StackPane barra = crearBarraProgreso(
-                    dato.progreso(),
-                    color
+                    dato.progreso(), color
             );
 
             Label porcentaje = new Label(
@@ -1370,55 +1423,79 @@ public class DashboardView {
                     )
             );
 
-            porcentaje.getStyleClass().add(
-                    "page-subtitle"
-            );
+            porcentaje.getStyleClass().add("page-subtitle");
 
             FlowPane cortes = new FlowPane(
                     20, 10,
-
                     crearEtiquetaCorte(
-                            "Corte 1",
-                            dato.corte1(),
-                            AZUL
+                            "Corte 1", dato.corte1(), AZUL
                     ),
-
                     crearEtiquetaCorte(
-                            "Corte 2",
-                            dato.corte2(),
-                            MORADO
+                            "Corte 2", dato.corte2(), MORADO
                     ),
-
                     crearEtiquetaCorte(
-                            "Corte 3",
-                            dato.corte3(),
-                            TURQUESA
+                            "Corte 3", dato.corte3(), TURQUESA
                     )
             );
 
-            Label estado = new Label(
+            GridPane estadisticas = crearCuadricula(3);
 
-                    dato.total() >= 210
-
-                            ? "Meta de aprobación alcanzada"
-
-                            : String.format(
-                            "Te faltan %.1f puntos "
-                                    + "para alcanzar la meta.",
-                            dato.faltantes()
-                    )
+            estadisticas.add(
+                    crearDato(
+                            "Disponibles",
+                            formato(dato.disponibles()),
+                            null
+                    ), 0, 0
             );
 
-            estado.getStyleClass().add("page-subtitle");
+            estadisticas.add(
+                    crearDato(
+                            "Perdidos",
+                            formato(dato.perdidos()),
+                            dato.perdidos() > 0
+                                    ? "academic-danger" : null
+                    ), 1, 0
+            );
+
+            estadisticas.add(
+                    crearDato(
+                            "Máximo alcanzable",
+                            formato(dato.maximoAlcanzable()) + " / 300",
+                            null
+                    ), 2, 0
+            );
+
+            Label estado = new Label();
 
             estado.setWrapText(true);
 
-            if (dato.total() >= 210) {
+            if (metaAlcanzada) {
 
-                estado.setStyle(
-                        "-fx-text-fill: #22c55e;"
-                                + "-fx-font-weight: bold;"
+                estado.setText("Meta de aprobación alcanzada.");
+
+                estado.getStyleClass().add("academic-success");
+
+            } else if (imposible) {
+
+                estado.setText(
+                        "No es posible alcanzar la meta "
+                                + "con los puntos disponibles actuales."
                 );
+
+                estado.getStyleClass().add("academic-danger");
+
+            } else {
+
+                estado.setText(
+                        String.format(
+                                "Te faltan %.1f puntos de los "
+                                        + "%.1f disponibles para aprobar.",
+                                dato.faltantes(),
+                                dato.disponibles()
+                        )
+                );
+
+                estado.getStyleClass().add("page-subtitle");
             }
 
             VBox fila = new VBox(
@@ -1427,13 +1504,11 @@ public class DashboardView {
                     barra,
                     porcentaje,
                     cortes,
+                    estadisticas,
                     estado
             );
 
-            fila.getStyleClass().add(
-                    "progress-card"
-            );
-
+            fila.getStyleClass().add("progress-card");
             fila.setMinWidth(0);
 
             panel.getChildren().add(fila);
@@ -1445,8 +1520,7 @@ public class DashboardView {
     // Barra de progreso adaptable al tema
 
     private StackPane crearBarraProgreso(
-            double progreso,
-            String color) {
+            double progreso, String color) {
 
         StackPane fondo = new StackPane();
 
@@ -1463,21 +1537,16 @@ public class DashboardView {
         Region relleno = new Region();
 
         relleno.setMinWidth(0);
-
         relleno.setMinHeight(14);
         relleno.setPrefHeight(14);
         relleno.setMaxHeight(14);
 
         relleno.setStyle(
-                "-fx-background-color: "
-                        + color
+                "-fx-background-color: " + color
                         + "; -fx-background-radius: 8;"
         );
 
-        double valor = Math.max(
-                0,
-                Math.min(1, progreso)
-        );
+        double valor = Math.max(0, Math.min(1, progreso));
 
         relleno.prefWidthProperty().bind(
                 fondo.widthProperty().multiply(valor)
@@ -1487,10 +1556,7 @@ public class DashboardView {
                 fondo.widthProperty().multiply(valor)
         );
 
-        StackPane.setAlignment(
-                relleno,
-                Pos.CENTER_LEFT
-        );
+        StackPane.setAlignment(relleno, Pos.CENTER_LEFT);
 
         fondo.getChildren().add(relleno);
 
@@ -1500,16 +1566,10 @@ public class DashboardView {
     // Etiquetas de los cortes
 
     private Label crearEtiquetaCorte(
-            String nombre,
-            double puntos,
-            String color) {
+            String nombre, double puntos, String color) {
 
         Label etiqueta = new Label(
-                String.format(
-                        "%s: %.1f / 100",
-                        nombre,
-                        puntos
-                )
+                String.format("%s: %.1f / 100", nombre, puntos)
         );
 
         etiqueta.getStyleClass().add("cut-label");
@@ -1523,11 +1583,8 @@ public class DashboardView {
                 colorTexto = switch (color) {
 
                     case AZUL -> "#60a5fa";
-
                     case MORADO -> "#a78bfa";
-
                     case TURQUESA -> "#2dd4bf";
-
                     default -> color;
                 };
             }
@@ -1569,35 +1626,57 @@ public class DashboardView {
 
     private VBox crearPanelMeta() {
 
-        Label titulo = new Label(
-                "Información académica"
-        );
+        Label titulo = new Label("Información académica");
 
         titulo.getStyleClass().add("panel-title");
 
         Label descripcion = new Label(
-                "Cada asignatura tiene tres cortes "
-                        + "de 100 puntos."
+                "Cada asignatura tiene tres cortes de 100 puntos."
         );
 
         Label objetivo = new Label(
-                "La meta de aprobación es "
-                        + "210 puntos de 300."
+                "La meta de aprobación es 210 puntos de 300."
         );
 
-        Label informacion = new Label(
-                "Las actividades sin calificar no "
-                        + "disminuyen el rendimiento general."
+        Label pendientes = new Label(
+                "Las actividades pendientes o entregadas "
+                        + "sin calificar no disminuyen "
+                        + "el rendimiento general."
         );
 
-        informacion.setWrapText(true);
+        Label noEntregadas = new Label(
+                "Las actividades no entregadas cuentan "
+                        + "como cero puntos obtenidos "
+                        + "y reducen los puntos disponibles."
+        );
+
+        Label tardias = new Label(
+                "Las entregas tardías no reciben "
+                        + "una penalización automática. "
+                        + "Su calificación depende de la nota registrada."
+        );
+
+        Label cortesCerrados = new Label(
+                "Los cortes cerrados no tienen "
+                        + "puntos adicionales disponibles."
+        );
+
+        descripcion.setWrapText(true);
+        objetivo.setWrapText(true);
+        pendientes.setWrapText(true);
+        noEntregadas.setWrapText(true);
+        tardias.setWrapText(true);
+        cortesCerrados.setWrapText(true);
 
         VBox panel = new VBox(
                 12,
                 titulo,
                 descripcion,
                 objetivo,
-                informacion
+                pendientes,
+                noEntregadas,
+                tardias,
+                cortesCerrados
         );
 
         panel.getStyleClass().add("dashboard-panel");
@@ -1608,41 +1687,34 @@ public class DashboardView {
     // Integración de módulos
 
     public void actualizarIndicador(
-            String nombre,
-            String valor) {
+            String nombre, String valor) {
 
         if ("Promedio".equals(nombre)) {
-
             nombre = "Rendimiento general";
         }
 
         Label indicador = indicadores.get(nombre);
 
         if (indicador != null) {
-
             indicador.setText(valor);
         }
     }
 
     public void registrarModulo(
-            String nombre,
-            Function<Long, Node> fabrica) {
+            String nombre, Function<Long, Node> fabrica) {
 
         modulos.put(nombre, fabrica);
     }
 
     private void abrirModulo(String nombre) {
 
-        Function<Long, Node> modulo =
-                modulos.get(nombre);
+        Function<Long, Node> modulo = modulos.get(nombre);
 
         if (modulo != null && usuario != null) {
 
             try {
 
-                mostrar(
-                        modulo.apply(usuario.getId())
-                );
+                mostrar(modulo.apply(usuario.getId()));
 
             } catch (Exception e) {
 
@@ -1661,13 +1733,36 @@ public class DashboardView {
                             : "Módulo pendiente de integración."
             );
 
-            mostrar(
-                    new VBox(
-                            15,
-                            titulo,
-                            mensaje
-                    )
-            );
+            mostrar(new VBox(15, titulo, mensaje));
+        }
+    }
+
+    // Formatear números
+
+    private String formato(double valor) {
+
+        return String.format("%.2f", valor);
+    }
+
+    // Configurar diálogos
+
+    private void configurarDialogo(Alert alerta) {
+
+        if (root.getScene() != null
+                && root.getScene().getWindow() != null) {
+
+            alerta.initOwner(root.getScene().getWindow());
+
+            alerta.getDialogPane()
+                    .getStylesheets()
+                    .setAll(root.getScene().getStylesheets());
+        }
+
+        if (TemaUtil.esOscuro()) {
+
+            alerta.getDialogPane()
+                    .getStyleClass()
+                    .add("academic-dark-dialog");
         }
     }
 
@@ -1677,18 +1772,16 @@ public class DashboardView {
 
         e.printStackTrace();
 
-        Alert alerta = new Alert(
-                Alert.AlertType.ERROR
-        );
+        Alert alerta = new Alert(Alert.AlertType.ERROR);
 
         alerta.setTitle("QualityTrack");
-
         alerta.setHeaderText(null);
 
         alerta.setContentText(
-                "No se pudieron cargar los datos. "
-                        + "Revisa la terminal."
+                "No se pudieron cargar los datos. Revisa la terminal."
         );
+
+        configurarDialogo(alerta);
 
         alerta.showAndWait();
     }

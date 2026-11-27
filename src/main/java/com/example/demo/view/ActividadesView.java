@@ -3,15 +3,16 @@ package com.example.demo.view;
 import com.example.demo.dao.ActividadDao;
 import com.example.demo.dao.AsignaturaDao;
 import com.example.demo.dao.CorteDao;
-
 import com.example.demo.model.Actividad;
 import com.example.demo.model.Asignatura;
 import com.example.demo.model.Corte;
+import com.example.demo.util.TemaUtil;
 
 import javafx.beans.property.SimpleStringProperty;
 import javafx.geometry.Insets;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
+import javafx.util.StringConverter;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,75 +22,50 @@ import java.util.function.Function;
 public class ActividadesView {
 
     private final VBox root = new VBox(20);
-
     private final Long usuarioId;
 
-    private final AsignaturaDao asignaturaDao =
-            new AsignaturaDao();
+    private final AsignaturaDao asignaturaDao = new AsignaturaDao();
+    private final CorteDao corteDao = new CorteDao();
+    private final ActividadDao actividadDao = new ActividadDao();
 
-    private final CorteDao corteDao =
-            new CorteDao();
+    // Controles de gestión
 
-    private final ActividadDao actividadDao =
-            new ActividadDao();
-
-    // Controles de gestión.
-
-    private final ComboBox<Asignatura> asignatura =
-            new ComboBox<>();
-
-    private final ComboBox<Corte> corte =
-            new ComboBox<>();
-
-    private final ComboBox<Actividad.Tipo> tipo =
-            new ComboBox<>();
-
-    private final ComboBox<Actividad.Estado> estado =
-            new ComboBox<>();
+    private final ComboBox<Asignatura> asignatura = new ComboBox<>();
+    private final ComboBox<Corte> corte = new ComboBox<>();
+    private final ComboBox<Actividad.Tipo> tipo = new ComboBox<>();
+    private final ComboBox<Actividad.Estado> estado = new ComboBox<>();
 
     private final TextField nombre = new TextField();
-
     private final TextField descripcion = new TextField();
-
     private final TextField puntosMaximos = new TextField();
-
     private final TextField nota = new TextField();
-
     private final DatePicker fecha = new DatePicker();
 
     private final Label total = new Label();
+    private final Label informacionEstado = new Label();
 
-    private final TableView<Actividad> tabla =
-            new TableView<>();
+    private final TableView<Actividad> tabla = new TableView<>();
 
     private Actividad seleccionada;
 
-    // Controles del resumen general.
+    // Controles del resumen general
 
-    private final ComboBox<String> filtroAsignatura =
-            new ComboBox<>();
-
-    private final ComboBox<String> filtroCorte =
-            new ComboBox<>();
-
-    private final ComboBox<String> filtroEstado =
-            new ComboBox<>();
+    private final ComboBox<String> filtroAsignatura = new ComboBox<>();
+    private final ComboBox<String> filtroCorte = new ComboBox<>();
+    private final ComboBox<String> filtroEstado = new ComboBox<>();
 
     private final TextField buscador = new TextField();
 
-    private final TableView<Actividad> tablaResumen =
-            new TableView<>();
+    private final TableView<Actividad> tablaResumen = new TableView<>();
 
     private final Label totalActividades = new Label("0");
-
     private final Label totalPendientes = new Label("0");
-
     private final Label totalEntregadas = new Label("0");
-
     private final Label totalCalificadas = new Label("0");
+    private final Label totalNoEntregadas = new Label("0");
+    private final Label totalTardias = new Label("0");
 
-    private List<Actividad> todasActividades =
-            new ArrayList<>();
+    private List<Actividad> todasActividades = new ArrayList<>();
 
     public ActividadesView(Long usuarioId) {
 
@@ -98,16 +74,16 @@ public class ActividadesView {
         root.setPadding(new Insets(20));
 
         Label titulo = new Label("Mis actividades");
-
         titulo.getStyleClass().add("page-title");
 
         Label subtitulo = new Label(
-                "Gestiona tus evaluaciones y consulta "
+                "Gestiona tus evaluaciones, entregas y consulta "
                         + "tu historial académico."
         );
 
-        configurarSelectores();
+        subtitulo.getStyleClass().add("page-subtitle");
 
+        configurarSelectores();
         configurarTabla();
 
         TabPane pestanas = new TabPane();
@@ -123,13 +99,9 @@ public class ActividadesView {
         );
 
         gestion.setClosable(false);
-
         resumen.setClosable(false);
 
-        pestanas.getTabs().addAll(
-                gestion,
-                resumen
-        );
+        pestanas.getTabs().addAll(gestion, resumen);
 
         pestanas.getSelectionModel()
                 .selectedItemProperty()
@@ -137,6 +109,10 @@ public class ActividadesView {
 
                     if (actual == resumen) {
                         cargarResumen();
+                    }
+
+                    if (actual == gestion) {
+                        cargarActividades();
                     }
                 });
 
@@ -151,9 +127,7 @@ public class ActividadesView {
         cargarAsignaturas();
     }
 
-    // ==========================================
-    // PESTAÑA DE GESTIÓN
-    // ==========================================
+    // Pestaña de gestión
 
     private ScrollPane crearGestion() {
 
@@ -172,23 +146,15 @@ public class ActividadesView {
         GridPane formulario = new GridPane();
 
         formulario.setHgap(20);
-
         formulario.setVgap(12);
-
         formulario.setPadding(new Insets(20));
 
-        formulario.getStyleClass().add(
-                "dashboard-panel"
-        );
+        formulario.getStyleClass().add("dashboard-panel");
 
-        ColumnConstraints izquierda =
-                new ColumnConstraints();
-
+        ColumnConstraints izquierda = new ColumnConstraints();
         izquierda.setPercentWidth(50);
 
-        ColumnConstraints derecha =
-                new ColumnConstraints();
-
+        ColumnConstraints derecha = new ColumnConstraints();
         derecha.setPercentWidth(50);
 
         formulario.getColumnConstraints().addAll(
@@ -209,10 +175,7 @@ public class ActividadesView {
         formulario.add(total, 0, 1, 2, 1);
 
         formulario.add(
-                crearCampo(
-                        "Nombre de la actividad",
-                        nombre
-                ),
+                crearCampo("Nombre de la actividad", nombre),
                 0, 2
         );
 
@@ -227,38 +190,25 @@ public class ActividadesView {
         );
 
         formulario.add(
-                crearCampo(
-                        "Puntos máximos",
-                        puntosMaximos
-                ),
+                crearCampo("Puntos máximos", puntosMaximos),
                 0, 4
         );
 
         formulario.add(
-                crearCampo("Fecha de entrega", fecha),
+                crearCampo("Fecha límite de entrega", fecha),
                 1, 4
         );
 
-        Button registrar = new Button(
-                "Registrar actividad"
-        );
-
+        Button registrar = new Button("Registrar actividad");
         registrar.setOnAction(e -> registrar());
 
-        Button actualizar = new Button(
-                "Guardar cambios"
-        );
-
+        Button actualizar = new Button("Guardar cambios");
         actualizar.setOnAction(e -> actualizar());
 
-        Button eliminar = new Button(
-                "Eliminar actividad"
-        );
-
+        Button eliminar = new Button("Eliminar actividad");
         eliminar.setOnAction(e -> eliminar());
 
         Button limpiar = new Button("Limpiar");
-
         limpiar.setOnAction(e -> limpiar());
 
         FlowPane botones = new FlowPane(
@@ -287,8 +237,16 @@ public class ActividadesView {
                 "Actualizar estado"
         );
 
-        actualizarEstado.setOnAction(
-                e -> cambiarEstado()
+        actualizarEstado.setOnAction(e -> cambiarEstado());
+
+        informacionEstado.setWrapText(true);
+
+        informacionEstado.getStyleClass().add(
+                "page-subtitle"
+        );
+
+        informacionEstado.setText(
+                "Selecciona una actividad para modificar su estado."
         );
 
         VBox panelNota = new VBox(
@@ -302,15 +260,14 @@ public class ActividadesView {
                 10,
                 new Label("Estado de la actividad"),
                 estado,
-                actualizarEstado
+                actualizarEstado,
+                informacionEstado
         );
 
         panelNota.setMaxWidth(Double.MAX_VALUE);
-
         panelEstado.setMaxWidth(Double.MAX_VALUE);
 
         HBox.setHgrow(panelNota, Priority.ALWAYS);
-
         HBox.setHgrow(panelEstado, Priority.ALWAYS);
 
         HBox calificaciones = new HBox(
@@ -335,13 +292,9 @@ public class ActividadesView {
 
         gestion.setPadding(new Insets(15));
 
-        // Permite desplazarse por toda la interfaz
-        // sin reducir la altura de la tabla.
-
         ScrollPane scroll = new ScrollPane(gestion);
 
         scroll.setFitToWidth(true);
-
         scroll.setFitToHeight(false);
 
         scroll.setHbarPolicy(
@@ -364,20 +317,13 @@ public class ActividadesView {
         );
     }
 
-    // ==========================================
-    // SELECTORES
-    // ==========================================
+    // Configuración de selectores
 
     private void configurarSelectores() {
 
-        asignatura.setPromptText(
-                "Selecciona una asignatura"
-        );
-
+        asignatura.setPromptText("Selecciona una asignatura");
         corte.setPromptText("Selecciona un corte");
-
         tipo.setPromptText("Selecciona el tipo");
-
         estado.setPromptText("Selecciona el estado");
 
         tipo.getItems().setAll(
@@ -388,17 +334,43 @@ public class ActividadesView {
                 Actividad.Estado.values()
         );
 
+        estado.setConverter(
+                new StringConverter<Actividad.Estado>() {
+
+                    @Override
+                    public String toString(Actividad.Estado valor) {
+
+                        return nombreEstado(valor);
+                    }
+
+                    @Override
+                    public Actividad.Estado fromString(String texto) {
+
+                        for (Actividad.Estado valor
+                                : Actividad.Estado.values()) {
+
+                            if (nombreEstado(valor).equals(texto)) {
+                                return valor;
+                            }
+                        }
+
+                        return null;
+                    }
+                }
+        );
+
         asignatura.setMaxWidth(Double.MAX_VALUE);
-
         corte.setMaxWidth(Double.MAX_VALUE);
-
         tipo.setMaxWidth(Double.MAX_VALUE);
-
         estado.setMaxWidth(Double.MAX_VALUE);
-
         fecha.setMaxWidth(Double.MAX_VALUE);
 
         corte.setDisable(true);
+
+        estado.valueProperty().addListener(
+                (obs, anterior, actual) ->
+                        actualizarInformacionEstado(actual)
+        );
 
         asignatura.valueProperty().addListener(
                 (obs, anterior, actual) -> {
@@ -406,11 +378,8 @@ public class ActividadesView {
                     limpiar();
 
                     corte.setValue(null);
-
                     corte.getItems().clear();
-
                     tabla.getItems().clear();
-
                     total.setText("");
 
                     corte.setDisable(actual == null);
@@ -438,15 +407,88 @@ public class ActividadesView {
                 (obs, anterior, actual) -> {
 
                     limpiar();
-
                     cargarActividades();
                 }
         );
     }
 
-    // ==========================================
-    // TABLA DE GESTIÓN
-    // ==========================================
+    // Nombres de los estados
+
+    private String nombreEstado(Actividad.Estado valor) {
+
+        if (valor == null) {
+            return "";
+        }
+
+        return switch (valor) {
+
+            case PENDIENTE -> "Pendiente";
+
+            case ENTREGADA -> "Entregada";
+
+            case CALIFICADA -> "Calificada";
+
+            case NO_ENTREGADA -> "No entregada";
+
+            case ENTREGA_TARDIA -> "Entrega tardía";
+        };
+    }
+
+    private String estadoVisible(Actividad actividad) {
+
+        if (actividad.getEstado() == Actividad.Estado.CALIFICADA
+                && actividad.isEntregaTardia()) {
+
+            return "Calificada (tardía)";
+        }
+
+        if (actividad.getEstado() == Actividad.Estado.PENDIENTE
+                && actividad.isVencida()) {
+
+            return "Pendiente (vencida)";
+        }
+
+        return nombreEstado(actividad.getEstado());
+    }
+
+    // Información del estado seleccionado
+
+    private void actualizarInformacionEstado(
+            Actividad.Estado valor) {
+
+        if (valor == null) {
+
+            informacionEstado.setText(
+                    "Selecciona una actividad para modificar su estado."
+            );
+
+            return;
+        }
+
+        String mensaje = switch (valor) {
+
+            case PENDIENTE ->
+                    "La actividad todavía no se ha entregado.";
+
+            case ENTREGADA ->
+                    "La actividad fue entregada y espera calificación.";
+
+            case ENTREGA_TARDIA ->
+                    "La actividad fue entregada fuera del plazo. "
+                            + "Todavía puede recibir una calificación.";
+
+            case NO_ENTREGADA ->
+                    "La actividad se considerará perdida "
+                            + "y obtendrá cero puntos.";
+
+            case CALIFICADA ->
+                    "Utiliza Guardar calificación para registrar la nota.";
+        };
+
+        informacionEstado.setText(mensaje);
+    }
+
+    // Tabla de gestión
 
     private void configurarTabla() {
 
@@ -464,22 +506,15 @@ public class ActividadesView {
 
                 crearColumna(
                         "Valor",
-                        a -> a.getPuntosMaximos() == null
-                                ? "Sin definir"
-                                : a.getPuntosMaximos().toString()
+                        this::mostrarValor
                 ),
 
                 crearColumna(
                         "Nota",
-                        a -> a.getPuntosObtenidos() == null
-                                ? "Sin calificar"
-                                : a.getPuntosObtenidos().toString()
+                        this::mostrarNota
                 ),
 
-                crearColumna(
-                        "Estado",
-                        a -> a.getEstado().toString()
-                ),
+                crearColumnaEstado(),
 
                 crearColumna(
                         "Fecha de entrega",
@@ -494,15 +529,11 @@ public class ActividadesView {
         );
 
         tabla.setMinHeight(300);
-
         tabla.setPrefHeight(350);
-
-        tabla.setFixedCellSize(35);
+        tabla.setFixedCellSize(38);
 
         tabla.setPlaceholder(
-                new Label(
-                        "No hay actividades registradas."
-                )
+                new Label("No hay actividades registradas.")
         );
 
         tabla.getSelectionModel()
@@ -513,37 +544,45 @@ public class ActividadesView {
 
                     if (actual != null) {
 
-                        nombre.setText(
-                                actual.getNombre()
-                        );
-
-                        descripcion.setText(
-                                actual.getDescripcion()
-                        );
+                        nombre.setText(actual.getNombre());
+                        descripcion.setText(actual.getDescripcion());
 
                         tipo.setValue(actual.getTipo());
-
                         estado.setValue(actual.getEstado());
 
-                        fecha.setValue(
-                                actual.getFechaEntrega()
-                        );
+                        fecha.setValue(actual.getFechaEntrega());
 
                         puntosMaximos.setText(
                                 actual.getPuntosMaximos() == null
                                         ? ""
-                                        : actual.getPuntosMaximos()
-                                        .toString()
+                                        : actual.getPuntosMaximos().toString()
                         );
 
                         nota.setText(
                                 actual.getPuntosObtenidos() == null
                                         ? ""
-                                        : actual.getPuntosObtenidos()
-                                        .toString()
+                                        : actual.getPuntosObtenidos().toString()
                         );
                     }
                 });
+    }
+
+    private String mostrarValor(Actividad actividad) {
+
+        return actividad.getPuntosMaximos() == null
+                ? "Sin definir"
+                : actividad.getPuntosMaximos().toString();
+    }
+
+    private String mostrarNota(Actividad actividad) {
+
+        if (actividad.isNoEntregada()) {
+            return "0.0";
+        }
+
+        return actividad.getPuntosObtenidos() == null
+                ? "Sin calificar"
+                : actividad.getPuntosObtenidos().toString();
     }
 
     private TableColumn<Actividad, String> crearColumna(
@@ -562,9 +601,94 @@ public class ActividadesView {
         return columna;
     }
 
-    // ==========================================
-    // RESUMEN GENERAL
-    // ==========================================
+    // Colores de los estados
+
+    private TableColumn<Actividad, String> crearColumnaEstado() {
+
+        TableColumn<Actividad, String> columna =
+                crearColumna("Estado", this::estadoVisible);
+
+        columna.setMinWidth(150);
+
+        columna.setCellFactory(col -> new TableCell<>() {
+
+            @Override
+            protected void updateItem(
+                    String texto,
+                    boolean vacio) {
+
+                super.updateItem(texto, vacio);
+
+                setText(null);
+                setGraphic(null);
+                setStyle("");
+
+                if (vacio || texto == null) {
+                    return;
+                }
+
+                Label etiqueta = new Label(texto);
+
+                String fondo;
+                String color;
+
+                switch (texto) {
+
+                    case "Pendiente" -> {
+
+                        fondo = "#fef3c7";
+                        color = "#92400e";
+                    }
+
+                    case "Entregada" -> {
+
+                        fondo = "#dbeafe";
+                        color = "#1d4ed8";
+                    }
+
+                    case "Calificada" -> {
+
+                        fondo = "#dcfce7";
+                        color = "#166534";
+                    }
+
+                    case "No entregada" -> {
+
+                        fondo = "#fee2e2";
+                        color = "#b91c1c";
+                    }
+
+                    case "Entrega tardía",
+                         "Calificada (tardía)",
+                         "Pendiente (vencida)" -> {
+
+                        fondo = "#ffedd5";
+                        color = "#c2410c";
+                    }
+
+                    default -> {
+
+                        fondo = "#e2e8f0";
+                        color = "#334155";
+                    }
+                }
+
+                etiqueta.setStyle(
+                        "-fx-background-color: " + fondo + ";"
+                                + "-fx-text-fill: " + color + ";"
+                                + "-fx-background-radius: 6;"
+                                + "-fx-padding: 4 8;"
+                                + "-fx-font-weight: bold;"
+                );
+
+                setGraphic(etiqueta);
+            }
+        });
+
+        return columna;
+    }
+
+    // Resumen general
 
     private ScrollPane crearResumen() {
 
@@ -575,12 +699,15 @@ public class ActividadesView {
         titulo.getStyleClass().add("page-title");
 
         Label descripcionResumen = new Label(
-                "Consulta las actividades de todas tus "
-                        + "asignaturas y cortes."
+                "Consulta tus actividades, calificaciones "
+                        + "y cumplimiento de entregas."
+        );
+
+        descripcionResumen.getStyleClass().add(
+                "page-subtitle"
         );
 
         filtroAsignatura.getItems().add("Todas");
-
         filtroAsignatura.setValue("Todas");
 
         filtroCorte.getItems().addAll(
@@ -594,9 +721,12 @@ public class ActividadesView {
 
         filtroEstado.getItems().addAll(
                 "Todos",
-                "PENDIENTE",
-                "ENTREGADA",
-                "CALIFICADA"
+                "Pendiente",
+                "Entregada",
+                "Calificada",
+                "No entregada",
+                "Entrega tardía",
+                "Vencida"
         );
 
         filtroEstado.setValue("Todos");
@@ -620,9 +750,7 @@ public class ActividadesView {
         limpiarFiltros.setOnAction(e -> {
 
             filtroAsignatura.setValue("Todas");
-
             filtroCorte.setValue("Todos");
-
             filtroEstado.setValue("Todos");
 
             buscador.clear();
@@ -645,20 +773,9 @@ public class ActividadesView {
                 filtroEstado
         );
 
-        HBox.setHgrow(
-                campoAsignatura,
-                Priority.ALWAYS
-        );
-
-        HBox.setHgrow(
-                campoCorte,
-                Priority.ALWAYS
-        );
-
-        HBox.setHgrow(
-                campoEstado,
-                Priority.ALWAYS
-        );
+        HBox.setHgrow(campoAsignatura, Priority.ALWAYS);
+        HBox.setHgrow(campoCorte, Priority.ALWAYS);
+        HBox.setHgrow(campoEstado, Priority.ALWAYS);
 
         HBox filtros = new HBox(
                 15,
@@ -686,28 +803,79 @@ public class ActividadesView {
                 "dashboard-panel"
         );
 
-        HBox indicadores = new HBox(
-                15,
+        GridPane indicadores = new GridPane();
 
+        indicadores.setHgap(15);
+        indicadores.setVgap(15);
+
+        for (int i = 0; i < 3; i++) {
+
+            ColumnConstraints columna =
+                    new ColumnConstraints();
+
+            columna.setPercentWidth(100.0 / 3);
+            columna.setHgrow(Priority.ALWAYS);
+
+            indicadores.getColumnConstraints().add(columna);
+        }
+
+        indicadores.add(
                 crearTarjeta(
                         "Total actividades",
                         totalActividades
                 ),
+                0, 0
+        );
 
+        indicadores.add(
                 crearTarjeta(
                         "Pendientes",
                         totalPendientes
                 ),
+                1, 0
+        );
 
+        indicadores.add(
                 crearTarjeta(
-                        "Entregadas",
+                        "Entregadas sin calificar",
                         totalEntregadas
                 ),
+                2, 0
+        );
 
+        indicadores.add(
                 crearTarjeta(
                         "Calificadas",
                         totalCalificadas
-                )
+                ),
+                0, 1
+        );
+
+        indicadores.add(
+                crearTarjeta(
+                        "No entregadas",
+                        totalNoEntregadas
+                ),
+                1, 1
+        );
+
+        indicadores.add(
+                crearTarjeta(
+                        "Entregas tardías",
+                        totalTardias
+                ),
+                2, 1
+        );
+
+        Label aclaracion = new Label(
+                "Las entregas tardías incluyen actividades "
+                        + "calificadas y sin calificar."
+        );
+
+        aclaracion.setWrapText(true);
+
+        aclaracion.getStyleClass().add(
+                "page-subtitle"
         );
 
         configurarTablaResumen();
@@ -733,6 +901,7 @@ public class ActividadesView {
                 titulo,
                 descripcionResumen,
                 indicadores,
+                aclaracion,
                 panelFiltros,
                 tablaResumen
         );
@@ -747,8 +916,7 @@ public class ActividadesView {
         ScrollPane scroll = new ScrollPane(resumen);
 
         scroll.setFitToWidth(true);
-
-        scroll.setFitToHeight(true);
+        scroll.setFitToHeight(false);
 
         scroll.setHbarPolicy(
                 ScrollPane.ScrollBarPolicy.NEVER
@@ -763,14 +931,16 @@ public class ActividadesView {
 
         valor.getStyleClass().add("indicator-value");
 
+        Label etiqueta = new Label(titulo);
+        etiqueta.setWrapText(true);
+
         VBox tarjeta = new VBox(
                 10,
-                new Label(titulo),
+                etiqueta,
                 valor
         );
 
         tarjeta.setPadding(new Insets(20));
-
         tarjeta.setMaxWidth(Double.MAX_VALUE);
 
         tarjeta.getStyleClass().add("indicator-card");
@@ -779,6 +949,8 @@ public class ActividadesView {
 
         return tarjeta;
     }
+
+    // Tabla del resumen general
 
     private void configurarTablaResumen() {
 
@@ -809,22 +981,15 @@ public class ActividadesView {
 
                 crearColumna(
                         "Valor",
-                        a -> a.getPuntosMaximos() == null
-                                ? "Sin definir"
-                                : a.getPuntosMaximos().toString()
+                        this::mostrarValor
                 ),
 
                 crearColumna(
                         "Nota",
-                        a -> a.getPuntosObtenidos() == null
-                                ? "Sin calificar"
-                                : a.getPuntosObtenidos().toString()
+                        this::mostrarNota
                 ),
 
-                crearColumna(
-                        "Estado",
-                        a -> a.getEstado().toString()
-                ),
+                crearColumnaEstado(),
 
                 crearColumna(
                         "Fecha",
@@ -839,10 +1004,8 @@ public class ActividadesView {
         );
 
         tablaResumen.setMinHeight(350);
-
         tablaResumen.setPrefHeight(450);
-
-        tablaResumen.setFixedCellSize(35);
+        tablaResumen.setFixedCellSize(38);
 
         tablaResumen.setPlaceholder(
                 new Label(
@@ -850,6 +1013,8 @@ public class ActividadesView {
                 )
         );
     }
+
+    // Cargar resumen
 
     private void cargarResumen() {
 
@@ -887,6 +1052,35 @@ public class ActividadesView {
             mostrarError(e);
         }
     }
+
+    // Filtrar por estado
+
+    private boolean coincideEstado(
+            Actividad actividad,
+            String filtro) {
+
+        if (filtro == null || filtro.equals("Todos")) {
+
+            return true;
+        }
+
+        if (filtro.equals("Entrega tardía")) {
+
+            return actividad.isEntregaTardia();
+        }
+
+        if (filtro.equals("Vencida")) {
+
+            return actividad.isVencida()
+                    && !actividad.getCorte().isCerrado();
+        }
+
+        return nombreEstado(
+                actividad.getEstado()
+        ).equals(filtro);
+    }
+
+    // Aplicar filtros
 
     private void aplicarFiltros() {
 
@@ -932,14 +1126,7 @@ public class ActividadesView {
                 )
 
                 .filter(a ->
-
-                        estadoSeleccionado == null
-
-                                || estadoSeleccionado.equals("Todos")
-
-                                || a.getEstado()
-                                .toString()
-                                .equals(estadoSeleccionado)
+                        coincideEstado(a, estadoSeleccionado)
                 )
 
                 .filter(a ->
@@ -955,13 +1142,21 @@ public class ActividadesView {
 
         tablaResumen.getItems().setAll(filtradas);
 
+        actualizarIndicadores(filtradas);
+    }
+
+    // Actualizar indicadores del resumen
+
+    private void actualizarIndicadores(
+            List<Actividad> actividades) {
+
         totalActividades.setText(
-                String.valueOf(filtradas.size())
+                String.valueOf(actividades.size())
         );
 
         totalPendientes.setText(
                 String.valueOf(
-                        filtradas.stream()
+                        actividades.stream()
                                 .filter(a ->
                                         a.getEstado()
                                                 == Actividad.Estado.PENDIENTE
@@ -972,10 +1167,13 @@ public class ActividadesView {
 
         totalEntregadas.setText(
                 String.valueOf(
-                        filtradas.stream()
+                        actividades.stream()
                                 .filter(a ->
                                         a.getEstado()
                                                 == Actividad.Estado.ENTREGADA
+
+                                                || a.getEstado()
+                                                == Actividad.Estado.ENTREGA_TARDIA
                                 )
                                 .count()
                 )
@@ -983,7 +1181,7 @@ public class ActividadesView {
 
         totalCalificadas.setText(
                 String.valueOf(
-                        filtradas.stream()
+                        actividades.stream()
                                 .filter(a ->
                                         a.getEstado()
                                                 == Actividad.Estado.CALIFICADA
@@ -991,11 +1189,25 @@ public class ActividadesView {
                                 .count()
                 )
         );
+
+        totalNoEntregadas.setText(
+                String.valueOf(
+                        actividades.stream()
+                                .filter(Actividad::isNoEntregada)
+                                .count()
+                )
+        );
+
+        totalTardias.setText(
+                String.valueOf(
+                        actividades.stream()
+                                .filter(Actividad::isEntregaTardia)
+                                .count()
+                )
+        );
     }
 
-    // ==========================================
-    // CARGAR DATOS
-    // ==========================================
+    // Cargar asignaturas
 
     private void cargarAsignaturas() {
 
@@ -1010,6 +1222,8 @@ public class ActividadesView {
             mostrarError(e);
         }
     }
+
+    // Cargar actividades
 
     private void cargarActividades() {
 
@@ -1026,24 +1240,49 @@ public class ActividadesView {
 
             Long corteId = corte.getValue().getId();
 
-            tabla.getItems().setAll(
+            List<Actividad> actividades =
                     actividadDao.listar(
                             corteId,
                             usuarioId
-                    )
-            );
+                    );
+
+            tabla.getItems().setAll(actividades);
 
             double acumulado = corteDao.calcularPuntos(
                     corteId,
                     usuarioId
             );
 
+            double registrados = actividades.stream()
+
+                    .filter(a -> a.getPuntosMaximos() != null)
+
+                    .mapToDouble(Actividad::getPuntosMaximos)
+
+                    .sum();
+
+            double perdidos = actividades.stream()
+
+                    .filter(Actividad::isNoEntregada)
+
+                    .filter(a -> a.getPuntosMaximos() != null)
+
+                    .mapToDouble(Actividad::getPuntosMaximos)
+
+                    .sum();
+
             total.setText(
                     String.format(
-                            "Puntos acumulados: %.2f / 100",
-                            acumulado
+                            "Puntos acumulados: %.2f / 100"
+                                    + " | Valor registrado: %.2f / 100"
+                                    + " | Puntos perdidos por no entregar: %.2f",
+                            acumulado,
+                            registrados,
+                            perdidos
                     )
             );
+
+            total.setWrapText(true);
 
         } catch (Exception e) {
 
@@ -1051,9 +1290,7 @@ public class ActividadesView {
         }
     }
 
-    // ==========================================
-    // REGISTRAR
-    // ==========================================
+    // Registrar actividad
 
     private void registrar() {
 
@@ -1072,7 +1309,6 @@ public class ActividadesView {
             );
 
             cargarActividades();
-
             limpiar();
 
             mostrarMensaje(
@@ -1085,16 +1321,13 @@ public class ActividadesView {
         }
     }
 
-    // ==========================================
-    // ACTUALIZAR
-    // ==========================================
+    // Actualizar actividad
 
     private void actualizar() {
 
         try {
 
             validarSeleccion();
-
             validarFormulario();
 
             actividadDao.actualizar(
@@ -1108,7 +1341,6 @@ public class ActividadesView {
             );
 
             cargarActividades();
-
             limpiar();
 
             mostrarMensaje(
@@ -1121,15 +1353,21 @@ public class ActividadesView {
         }
     }
 
-    // ==========================================
-    // CALIFICAR
-    // ==========================================
+    // Guardar calificación
 
     private void calificar() {
 
         try {
 
             validarSeleccion();
+
+            if (seleccionada.isNoEntregada()) {
+
+                throw new IllegalArgumentException(
+                        "Esta actividad está marcada como no entregada. "
+                                + "Cambia su estado antes de calificarla."
+                );
+            }
 
             Double calificacion =
                     convertirNumero(nota.getText());
@@ -1141,6 +1379,23 @@ public class ActividadesView {
                 );
             }
 
+            if (seleccionada.getPuntosMaximos() == null) {
+
+                throw new IllegalArgumentException(
+                        "Primero debes definir los puntos máximos "
+                                + "y guardar los cambios."
+                );
+            }
+
+            if (calificacion < 0
+                    || calificacion > seleccionada.getPuntosMaximos()) {
+
+                throw new IllegalArgumentException(
+                        "La calificación debe estar entre 0 y "
+                                + seleccionada.getPuntosMaximos() + "."
+                );
+            }
+
             actividadDao.calificar(
                     seleccionada.getId(),
                     usuarioId,
@@ -1148,7 +1403,6 @@ public class ActividadesView {
             );
 
             cargarActividades();
-
             limpiar();
 
             mostrarMensaje(
@@ -1161,9 +1415,7 @@ public class ActividadesView {
         }
     }
 
-    // ==========================================
-    // CAMBIAR ESTADO
-    // ==========================================
+    // Cambiar estado
 
     private void cambiarEstado() {
 
@@ -1171,29 +1423,88 @@ public class ActividadesView {
 
             validarSeleccion();
 
-            if (estado.getValue() == null) {
+            Actividad.Estado nuevoEstado = estado.getValue();
+
+            if (nuevoEstado == null) {
 
                 throw new IllegalArgumentException(
                         "Selecciona un estado."
                 );
             }
 
-            if (seleccionada.getPuntosObtenidos() != null
+            if (nuevoEstado == seleccionada.getEstado()) {
 
-                    && estado.getValue()
-                    != Actividad.Estado.CALIFICADA) {
-
-                Alert confirmacion = new Alert(
-                        Alert.AlertType.CONFIRMATION,
-                        "Cambiar el estado eliminará "
-                                + "la calificación actual.",
-                        ButtonType.YES,
-                        ButtonType.NO
+                mostrarMensaje(
+                        "La actividad ya tiene ese estado."
                 );
 
-                if (confirmacion.showAndWait()
-                        .orElse(ButtonType.NO)
-                        != ButtonType.YES) {
+                return;
+            }
+
+            if (nuevoEstado == Actividad.Estado.CALIFICADA) {
+
+                throw new IllegalArgumentException(
+                        "Introduce los puntos obtenidos y presiona "
+                                + "Guardar calificación."
+                );
+            }
+
+            if (nuevoEstado == Actividad.Estado.NO_ENTREGADA) {
+
+                String mensaje =
+                        "¿Estás seguro de marcar esta actividad "
+                                + "como no entregada?\n\n"
+                                + "La actividad tendrá cero puntos.";
+
+                if (seleccionada.getPuntosMaximos() != null) {
+
+                    mensaje += "\nPuntos que perderás: "
+                            + seleccionada.getPuntosMaximos();
+                }
+
+                if (seleccionada.getPuntosObtenidos() != null) {
+
+                    mensaje += "\nLa calificación anterior "
+                            + "será reemplazada.";
+                }
+
+                if (!confirmar(mensaje)) {
+
+                    estado.setValue(
+                            seleccionada.getEstado()
+                    );
+
+                    return;
+                }
+
+            } else if (
+                    seleccionada.getPuntosObtenidos() != null
+                            && !seleccionada.isNoEntregada()) {
+
+                if (!confirmar(
+                        "Cambiar el estado puede eliminar "
+                                + "la calificación actual.\n\n"
+                                + "¿Deseas continuar?"
+                )) {
+
+                    estado.setValue(
+                            seleccionada.getEstado()
+                    );
+
+                    return;
+                }
+
+            } else if (
+                    nuevoEstado == Actividad.Estado.ENTREGA_TARDIA) {
+
+                if (!confirmar(
+                        "¿Confirmas que esta actividad "
+                                + "fue entregada fuera del plazo?"
+                )) {
+
+                    estado.setValue(
+                            seleccionada.getEstado()
+                    );
 
                     return;
                 }
@@ -1202,11 +1513,10 @@ public class ActividadesView {
             actividadDao.cambiarEstado(
                     seleccionada.getId(),
                     usuarioId,
-                    estado.getValue()
+                    nuevoEstado
             );
 
             cargarActividades();
-
             limpiar();
 
             mostrarMensaje(
@@ -1219,9 +1529,7 @@ public class ActividadesView {
         }
     }
 
-    // ==========================================
-    // ELIMINAR
-    // ==========================================
+    // Eliminar actividad
 
     private void eliminar() {
 
@@ -1229,17 +1537,10 @@ public class ActividadesView {
 
             validarSeleccion();
 
-            Alert confirmacion = new Alert(
-                    Alert.AlertType.CONFIRMATION,
+            if (!confirmar(
                     "¿Deseas eliminar esta actividad "
-                            + "y su calificación?",
-                    ButtonType.YES,
-                    ButtonType.NO
-            );
-
-            if (confirmacion.showAndWait()
-                    .orElse(ButtonType.NO)
-                    != ButtonType.YES) {
+                            + "y su calificación?"
+            )) {
 
                 return;
             }
@@ -1250,7 +1551,6 @@ public class ActividadesView {
             );
 
             cargarActividades();
-
             limpiar();
 
             mostrarMensaje(
@@ -1263,9 +1563,7 @@ public class ActividadesView {
         }
     }
 
-    // ==========================================
-    // VALIDACIONES
-    // ==========================================
+    // Validar formulario
 
     private void validarFormulario() {
 
@@ -1280,6 +1578,13 @@ public class ActividadesView {
 
             throw new IllegalArgumentException(
                     "Selecciona un corte."
+            );
+        }
+
+        if (corte.getValue().isCerrado()) {
+
+            throw new IllegalArgumentException(
+                    "El corte está cerrado."
             );
         }
 
@@ -1304,6 +1609,14 @@ public class ActividadesView {
 
             throw new IllegalArgumentException(
                     "Selecciona una actividad de la tabla."
+            );
+        }
+
+        if (corte.getValue() != null
+                && corte.getValue().isCerrado()) {
+
+            throw new IllegalArgumentException(
+                    "El corte está cerrado."
             );
         }
     }
@@ -1336,6 +1649,8 @@ public class ActividadesView {
         }
     }
 
+    // Limpiar formulario
+
     private void limpiar() {
 
         tabla.getSelectionModel().clearSelection();
@@ -1343,23 +1658,99 @@ public class ActividadesView {
         seleccionada = null;
 
         nombre.clear();
-
         descripcion.clear();
-
         puntosMaximos.clear();
-
         nota.clear();
 
         tipo.setValue(null);
-
         estado.setValue(null);
-
         fecha.setValue(null);
+
+        informacionEstado.setText(
+                "Selecciona una actividad para modificar su estado."
+        );
     }
 
-    // ==========================================
-    // MENSAJES
-    // ==========================================
+    // Configurar ventanas de mensajes
+
+    private void configurarAlerta(Alert alerta) {
+
+        alerta.setTitle("QualityTrack");
+        alerta.setHeaderText(null);
+
+        if (root.getScene() != null
+                && root.getScene().getWindow() != null) {
+
+            alerta.initOwner(
+                    root.getScene().getWindow()
+            );
+        }
+
+        DialogPane panel = alerta.getDialogPane();
+
+        panel.setMinHeight(Region.USE_PREF_SIZE);
+
+        if (TemaUtil.esOscuro()) {
+
+            panel.setStyle(
+                    "-fx-background-color: #1e293b;"
+            );
+
+            panel.lookupAll(".label").forEach(nodo -> {
+
+                nodo.setStyle(
+                        "-fx-text-fill: #e2e8f0;"
+                );
+            });
+
+            for (ButtonType tipoBoton
+                    : panel.getButtonTypes()) {
+
+                if (panel.lookupButton(tipoBoton) != null) {
+
+                    panel.lookupButton(tipoBoton).setStyle(
+                            "-fx-background-color: #334155;"
+                                    + "-fx-text-fill: white;"
+                                    + "-fx-background-radius: 6;"
+                    );
+                }
+            }
+        }
+    }
+
+    // Mensaje de confirmación
+
+    private boolean confirmar(String mensaje) {
+
+        Alert alerta = new Alert(
+                Alert.AlertType.CONFIRMATION,
+                mensaje,
+                ButtonType.YES,
+                ButtonType.NO
+        );
+
+        configurarAlerta(alerta);
+
+        Button aceptar = (Button) alerta
+                .getDialogPane()
+                .lookupButton(ButtonType.YES);
+
+        Button cancelar = (Button) alerta
+                .getDialogPane()
+                .lookupButton(ButtonType.NO);
+
+        aceptar.setText("Sí");
+        cancelar.setText("No");
+
+        aceptar.setDefaultButton(false);
+        cancelar.setDefaultButton(true);
+
+        return alerta.showAndWait()
+                .orElse(ButtonType.NO)
+                == ButtonType.YES;
+    }
+
+    // Mensaje informativo
 
     private void mostrarMensaje(String mensaje) {
 
@@ -1367,14 +1758,14 @@ public class ActividadesView {
                 Alert.AlertType.INFORMATION
         );
 
-        alerta.setTitle("QualityTrack");
-
-        alerta.setHeaderText(null);
-
         alerta.setContentText(mensaje);
+
+        configurarAlerta(alerta);
 
         alerta.showAndWait();
     }
+
+    // Mensaje de error
 
     private void mostrarError(Exception e) {
 
@@ -1384,10 +1775,6 @@ public class ActividadesView {
                 Alert.AlertType.ERROR
         );
 
-        alerta.setTitle("QualityTrack");
-
-        alerta.setHeaderText(null);
-
         alerta.setContentText(
                 e instanceof IllegalArgumentException
 
@@ -1396,6 +1783,8 @@ public class ActividadesView {
                         : "No se pudo completar la operación. "
                         + "Revisa la terminal."
         );
+
+        configurarAlerta(alerta);
 
         alerta.showAndWait();
     }

@@ -3,6 +3,7 @@ package com.example.demo.app;
 import com.example.demo.dao.UsuarioDao;
 import com.example.demo.model.Usuario;
 import com.example.demo.util.JpaUtil;
+import com.example.demo.util.PlanEstudios;
 import com.example.demo.util.TemaUtil;
 import com.example.demo.view.DashboardView;
 
@@ -145,39 +146,16 @@ public class MainApp extends Application {
 
         ComboBox<String> carrera = new ComboBox<>();
 
-        carrera.getItems().addAll(
-                "Ingeniería en Sistemas",
-                "Ingeniería Industrial",
-                "Ingeniería Civil",
-                "Ingeniería en Computación",
-                "Ingeniería Eléctrica",
-                "Ingeniería Electrónica",
-                "Ingeniería Mecánica",
-                "Ingeniería Ambiental",
-                "Ingeniería en Telecomunicaciones",
-                "Arquitectura",
-                "Medicina",
-                "Odontología",
-                "Enfermería",
-                "Psicología",
-                "Derecho",
-                "Administración de Empresas",
-                "Marketing",
-                "Contabilidad y Finanzas",
-                "Economía",
-                "Negocios Internacionales",
-                "Relaciones Internacionales",
-                "Comunicación",
-                "Diseño Gráfico",
-                "Diseño de Interiores",
-                "Turismo y Hotelería",
-                "Educación",
-                "Otra carrera"
+        carrera.getItems().setAll(
+                PlanEstudios.obtenerCarreras()
         );
 
         carrera.setPromptText("Selecciona tu carrera");
+
         carrera.setMaxWidth(Double.MAX_VALUE);
-        carrera.setVisibleRowCount(8);
+
+        carrera.setVisibleRowCount(4);
+
         carrera.setEditable(false);
 
         return carrera;
@@ -190,8 +168,11 @@ public class MainApp extends Application {
         Alert alerta = new Alert(Alert.AlertType.ERROR);
 
         alerta.initOwner(stage);
+
         alerta.setTitle("QualityTrack");
+
         alerta.setHeaderText("Ha ocurrido un error");
+
         alerta.setContentText(mensaje);
 
         alerta.getDialogPane().setMinHeight(
@@ -208,8 +189,11 @@ public class MainApp extends Application {
         );
 
         alerta.initOwner(stage);
+
         alerta.setTitle("QualityTrack");
+
         alerta.setHeaderText("Operación exitosa");
+
         alerta.setContentText(mensaje);
 
         alerta.getDialogPane().setMinHeight(
@@ -359,7 +343,8 @@ public class MainApp extends Application {
             String usuarioIngresado =
                     username.getText().trim();
 
-            String claveIngresada = password.getText();
+            String claveIngresada =
+                    password.getText();
 
             if (usuarioIngresado.isBlank()
                     || claveIngresada.isBlank()) {
@@ -399,13 +384,17 @@ public class MainApp extends Application {
             );
         });
 
-        password.setOnAction(e -> ingresar.fire());
+        password.setOnAction(
+                e -> ingresar.fire()
+        );
 
         passwordVisible.setOnAction(
                 e -> ingresar.fire()
         );
 
-        registro.setOnAction(e -> mostrarRegistro());
+        registro.setOnAction(
+                e -> mostrarRegistro()
+        );
 
         VBox contenido = new VBox(
                 20,
@@ -428,30 +417,18 @@ public class MainApp extends Application {
                 "Registra tu perfil de estudiante"
         );
 
-        TextField nombre = crearCampo("Nombre completo");
+        subtitulo.setWrapText(true);
 
-        TextField username = crearCampo("Nombre de usuario");
-
-        ComboBox<String> carrera = crearSelectorCarreras();
-
-        TextField otraCarrera = crearCampo(
-                "Escribe el nombre de tu carrera"
+        TextField nombre = crearCampo(
+                "Nombre completo"
         );
 
-        otraCarrera.setVisible(false);
-        otraCarrera.setManaged(false);
-
-        carrera.valueProperty().addListener(
-                (observable, anterior, seleccion) -> {
-
-                    boolean otra = "Otra carrera".equals(
-                            seleccion
-                    );
-
-                    otraCarrera.setVisible(otra);
-                    otraCarrera.setManaged(otra);
-                }
+        TextField username = crearCampo(
+                "Nombre de usuario"
         );
+
+        ComboBox<String> carrera =
+                crearSelectorCarreras();
 
         PasswordField password = crearPassword(
                 "Contraseña (mínimo 8 caracteres)"
@@ -461,7 +438,9 @@ public class MainApp extends Application {
                 "Confirmar contraseña"
         );
 
-        TextField passwordVisible = crearCampo("Contraseña");
+        TextField passwordVisible = crearCampo(
+                "Contraseña"
+        );
 
         TextField confirmarVisible = crearCampo(
                 "Confirmar contraseña"
@@ -517,7 +496,6 @@ public class MainApp extends Application {
                 nombre,
                 username,
                 carrera,
-                otraCarrera,
                 password,
                 passwordVisible,
                 confirmar,
@@ -529,15 +507,22 @@ public class MainApp extends Application {
 
         registrar.setOnAction(e -> {
 
-            String nombreIngresado = nombre.getText().trim();
+            String nombreIngresado =
+                    nombre.getText().trim();
 
-            String usuarioIngresado = username.getText().trim();
+            String usuarioIngresado =
+                    username.getText().trim();
 
-            String claveIngresada = password.getText();
+            String claveIngresada =
+                    password.getText();
 
-            String confirmacion = confirmar.getText();
+            String confirmacion =
+                    confirmar.getText();
 
-            String carreraSeleccionada = carrera.getValue();
+            String carreraSeleccionada =
+                    carrera.getValue();
+
+            // Validar campos obligatorios
 
             if (nombreIngresado.isBlank()
                     || usuarioIngresado.isBlank()
@@ -552,6 +537,32 @@ public class MainApp extends Application {
                 return;
             }
 
+            // Validar carrera
+
+            if (!PlanEstudios.obtenerCarreras()
+                    .contains(carreraSeleccionada)) {
+
+                mostrarError(
+                        "Selecciona una carrera universitaria disponible."
+                );
+
+                return;
+            }
+
+            if (!PlanEstudios.tienePensum(
+                    carreraSeleccionada
+            )) {
+
+                mostrarError(
+                        "La carrera seleccionada no tiene "
+                                + "un plan de estudios disponible."
+                );
+
+                return;
+            }
+
+            // Validar usuario
+
             if (usuarioIngresado.length() < 4) {
 
                 mostrarError(
@@ -561,7 +572,9 @@ public class MainApp extends Application {
                 return;
             }
 
-            if (!usuarioIngresado.matches("[a-zA-Z0-9._-]+")) {
+            if (!usuarioIngresado.matches(
+                    "[a-zA-Z0-9._-]+"
+            )) {
 
                 mostrarError(
                         "El usuario solo puede contener letras, "
@@ -570,6 +583,8 @@ public class MainApp extends Application {
 
                 return;
             }
+
+            // Validar contraseña
 
             if (claveIngresada.length() < 8) {
 
@@ -589,20 +604,7 @@ public class MainApp extends Application {
                 return;
             }
 
-            if ("Otra carrera".equals(carreraSeleccionada)
-                    && otraCarrera.getText().isBlank()) {
-
-                mostrarError(
-                        "Escribe el nombre de tu carrera."
-                );
-
-                return;
-            }
-
-            final String carreraFinal =
-                    "Otra carrera".equals(carreraSeleccionada)
-                            ? otraCarrera.getText().trim()
-                            : carreraSeleccionada;
+            // Registrar usuario
 
             ejecutarOperacion(
                     formulario,
@@ -615,7 +617,7 @@ public class MainApp extends Application {
                                 usuarioIngresado,
                                 claveIngresada,
                                 nombreIngresado,
-                                carreraFinal
+                                carreraSeleccionada
                         );
 
                         return true;
@@ -633,13 +635,17 @@ public class MainApp extends Application {
             );
         });
 
-        confirmar.setOnAction(e -> registrar.fire());
+        confirmar.setOnAction(
+                e -> registrar.fire()
+        );
 
         confirmarVisible.setOnAction(
                 e -> registrar.fire()
         );
 
-        volver.setOnAction(e -> mostrarLogin());
+        volver.setOnAction(
+                e -> mostrarLogin()
+        );
 
         VBox contenido = new VBox(
                 15,

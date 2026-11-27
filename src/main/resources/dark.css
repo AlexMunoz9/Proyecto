@@ -457,3 +457,87 @@
     -fx-background-radius: 12;
     -fx-border-radius: 12;
 }
+
+
+/* Indicadores académicos */
+
+.app-root .academic-value {
+    -fx-text-fill: #f1f5f9;
+}
+
+.app-root .academic-success {
+    -fx-text-fill: #86efac;
+}
+
+.app-root .academic-warning {
+    -fx-text-fill: #fcd34d;
+}
+
+.app-root .academic-danger {
+    -fx-text-fill: #fca5a5;
+}
+
+/* Estados de actividades */
+
+.app-root .status-pending {
+    -fx-background-color: #713f12;
+    -fx-text-fill: #fde047;
+}
+
+.app-root .status-delivered {
+    -fx-background-color: #1e3a8a;
+    -fx-text-fill: #93c5fd;
+}
+
+.app-root .status-graded {
+    -fx-background-color: #14532d;
+    -fx-text-fill: #86efac;
+}
+
+.app-root .status-late {
+    -fx-background-color: #7c2d12;
+    -fx-text-fill: #fdba74;
+}
+
+.app-root .status-missed {
+    -fx-background-color: #7f1d1d;
+    -fx-text-fill: #fca5a5;
+}
+
+/* Diálogos en modo oscuro */
+
+.academic-dark-dialog {
+    -fx-background-color: #1e293b;
+    -fx-base: #334155;
+    -fx-control-inner-background: #0f172a;
+    -fx-text-background-color: #e2e8f0;
+}
+
+.academic-dark-dialog .label {
+    -fx-text-fill: #e2e8f0;
+}
+
+.academic-dark-dialog .header-panel {
+    -fx-background-color: #1e293b;
+}
+
+.academic-dark-dialog .button {
+    -fx-background-color: #334155;
+    -fx-text-fill: #e2e8f0;
+    -fx-background-radius: 7;
+    -fx-padding: 9 18;
+    -fx-cursor: hand;
+}
+
+.academic-dark-dialog .button:hover {
+    -fx-background-color: #475569;
+}
+
+.academic-dark-dialog .button:default {
+    -fx-background-color: #2563eb;
+    -fx-text-fill: white;
+}
+
+.academic-dark-dialog .button:default:hover {
+    -fx-background-color: #1d4ed8;
+}

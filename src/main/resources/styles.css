@@ -611,3 +611,131 @@
 .auth-card .check-box:selected .mark {
     -fx-background-color: #38bdf8;
 }
+
+/* Indicadores académicos */
+
+.app-root .academic-value {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0f172a;
+}
+
+.app-root .academic-success {
+    -fx-text-fill: #15803d;
+    -fx-font-weight: bold;
+}
+
+.app-root .academic-warning {
+    -fx-text-fill: #b45309;
+    -fx-font-weight: bold;
+}
+
+.app-root .academic-danger {
+    -fx-text-fill: #dc2626;
+    -fx-font-weight: bold;
+}
+
+/* Estados de seguimiento y alertas */
+
+.app-root .academic-module {
+    -fx-background-color: transparent;
+}
+
+.app-root .academic-module .academic-success {
+    -fx-background-color: #dcfce7;
+    -fx-text-fill: #15803d;
+    -fx-background-radius: 8;
+    -fx-padding: 6 12;
+}
+
+.app-root .academic-module .academic-warning {
+    -fx-background-color: #fef3c7;
+    -fx-text-fill: #92400e;
+    -fx-background-radius: 8;
+    -fx-padding: 6 12;
+}
+
+.app-root .academic-module .academic-danger {
+    -fx-background-color: #fee2e2;
+    -fx-text-fill: #b91c1c;
+    -fx-background-radius: 8;
+    -fx-padding: 6 12;
+}
+
+.app-root .academic-module .academic-open {
+    -fx-background-color: #dbeafe;
+    -fx-text-fill: #1d4ed8;
+    -fx-background-radius: 8;
+    -fx-padding: 6 12;
+}
+
+.app-root .academic-module .academic-closed {
+    -fx-background-color: #e2e8f0;
+    -fx-text-fill: #475569;
+    -fx-background-radius: 8;
+    -fx-padding: 6 12;
+}
+
+.app-root .academic-alert-card {
+    -fx-background-color: white;
+    -fx-border-color: #e2e8f0;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-padding: 18;
+}
+
+/* Barras de progreso académico */
+
+.app-root .academic-progress > .track {
+    -fx-background-color: #e2e8f0;
+    -fx-background-radius: 8;
+    -fx-background-insets: 0;
+}
+
+.app-root .academic-progress > .bar {
+    -fx-background-color: #2563eb;
+    -fx-background-radius: 8;
+    -fx-background-insets: 0;
+}
+
+/* Estados de actividades */
+
+.app-root .status-pending {
+    -fx-background-color: #fef3c7;
+    -fx-text-fill: #92400e;
+    -fx-background-radius: 6;
+    -fx-padding: 4 8;
+    -fx-font-weight: bold;
+}
+
+.app-root .status-delivered {
+    -fx-background-color: #dbeafe;
+    -fx-text-fill: #1d4ed8;
+    -fx-background-radius: 6;
+    -fx-padding: 4 8;
+    -fx-font-weight: bold;
+}
+
+.app-root .status-graded {
+    -fx-background-color: #dcfce7;
+    -fx-text-fill: #15803d;
+    -fx-background-radius: 6;
+    -fx-padding: 4 8;
+    -fx-font-weight: bold;
+}
+
+.app-root .status-late {
+    -fx-background-color: #ffedd5;
+    -fx-text-fill: #c2410c;
+    -fx-background-radius: 6;
+    -fx-padding: 4 8;
+    -fx-font-weight: bold;
+}
+
+.app-root .status-missed {
+    -fx-background-color: #fee2e2;
+    -fx-text-fill: #b91c1c;
+    -fx-background-radius: 6;
+    -fx-padding: 4 8;
+    -fx-font-weight: bold;
+}
