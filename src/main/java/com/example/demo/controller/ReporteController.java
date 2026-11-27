@@ -21,61 +21,92 @@ public class ReporteController {
     @FXML private Button btnExcel;
 
     private final ReportService reportService;
+    private Long usuarioId;
 
     public ReporteController() {
         this.reportService = new ReportService();
     }
 
+    // Recibir el usuario autenticado
+    public void setUsuarioId(Long usuarioId) {
+        this.usuarioId = usuarioId;
+        actualizarEstadoBotonesExportar();
+    }
+
     @FXML
     public void initialize() {
+
         if (btnPDF != null) {
             btnPDF.setDisable(true);
         }
+
         if (btnExcel != null) {
             btnExcel.setDisable(true);
         }
 
         if (grupoReportes != null) {
-            grupoReportes.selectedToggleProperty().addListener((obs, oldToggle, newToggle) -> {
-                // Evita que al hacer clic sobre el mismo botón activo quede sin selección
-                if (newToggle == null && oldToggle != null) {
-                    oldToggle.setSelected(true);
-                    return;
-                }
-                actualizarEstadoBotonesExportar();
-            });
+
+            grupoReportes.selectedToggleProperty().addListener(
+                    (obs, oldToggle, newToggle) -> {
+
+                        if (newToggle == null && oldToggle != null) {
+                            oldToggle.setSelected(true);
+                            return;
+                        }
+
+                        actualizarEstadoBotonesExportar();
+                    }
+            );
         }
 
         actualizarEstadoBotonesExportar();
     }
 
+    // Habilitar botones de exportación
     private void actualizarEstadoBotonesExportar() {
-        boolean haySeleccion = grupoReportes != null && grupoReportes.getSelectedToggle() != null;
+
+        boolean haySeleccion =
+                usuarioId != null
+                        && grupoReportes != null
+                        && grupoReportes.getSelectedToggle() != null;
+
         if (btnPDF != null) {
             btnPDF.setDisable(!haySeleccion);
         }
+
         if (btnExcel != null) {
             btnExcel.setDisable(!haySeleccion);
         }
     }
 
+    // Obtener plantilla seleccionada
     private String obtenerNombreJrxml() {
-        if (btnReporteCalificaciones != null && btnReporteCalificaciones.isSelected()) {
+
+        if (btnReporteCalificaciones != null
+                && btnReporteCalificaciones.isSelected()) {
+
             return "ReporteCalificaciones";
         }
-        if (btnReporteEjecutivo != null && btnReporteEjecutivo.isSelected()) {
+
+        if (btnReporteEjecutivo != null
+                && btnReporteEjecutivo.isSelected()) {
+
             return "ReporteEjecutivoCalidad";
         }
+
         return null;
     }
 
-    private String obtenerNombreArchivoSugerido(String nombreJrxml, String extension) {
+    private String obtenerNombreArchivoSugerido(
+            String nombreJrxml,
+            String extension
+    ) {
         return nombreJrxml + "." + extension;
     }
 
     @FXML
     private void exportarPDF() {
-        generarReporte("PDF");
+        generarReporte("pdf");
     }
 
     @FXML
@@ -83,32 +114,111 @@ public class ReporteController {
         generarReporte("xlsx");
     }
 
+    // Generar reporte
     private void generarReporte(String extension) {
+
+        if (usuarioId == null) {
+
+            mostrarAlerta(
+                    Alert.AlertType.WARNING,
+                    "Debes iniciar sesión para generar reportes."
+            );
+
+            return;
+        }
+
         String nombreJrxml = obtenerNombreJrxml();
+
         if (nombreJrxml == null) {
-            new Alert(Alert.AlertType.WARNING, "Primero selecciona qué reporte deseas generar.")
-                    .showAndWait();
+
+            mostrarAlerta(
+                    Alert.AlertType.WARNING,
+                    "Primero selecciona qué reporte deseas generar."
+            );
+
             return;
         }
 
         FileChooser fc = new FileChooser();
-        fc.setInitialFileName(obtenerNombreArchivoSugerido(nombreJrxml, extension));
-        fc.getExtensionFilters().add(
-                new FileChooser.ExtensionFilter("Reporte", "*." + extension)
+
+        fc.setTitle("Guardar reporte");
+
+        fc.setInitialFileName(
+                obtenerNombreArchivoSugerido(
+                        nombreJrxml,
+                        extension
+                )
         );
-        File archivo = fc.showSaveDialog(null);
+
+        fc.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter(
+                        "Reporte",
+                        "*." + extension
+                )
+        );
+
+        File archivo = fc.showSaveDialog(
+                btnPDF != null && btnPDF.getScene() != null
+                        ? btnPDF.getScene().getWindow()
+                        : null
+        );
+
         if (archivo == null) {
             return;
         }
+
         try {
-            if (extension.equals("PDF")) {
-                reportService.exportar(new ExportarPDF(), archivo, extension, nombreJrxml);
+
+            // Exportar con el ID del estudiante
+            if ("pdf".equalsIgnoreCase(extension)) {
+
+                reportService.exportar(
+                        new ExportarPDF(),
+                        archivo,
+                        extension,
+                        nombreJrxml,
+                        usuarioId
+                );
+
             } else {
-                reportService.exportar(new ExportarExcel(), archivo, extension, nombreJrxml);
+
+                reportService.exportar(
+                        new ExportarExcel(),
+                        archivo,
+                        extension,
+                        nombreJrxml,
+                        usuarioId
+                );
             }
-            new Alert(Alert.AlertType.INFORMATION, "Reporte exported successfully").showAndWait();
+
+            mostrarAlerta(
+                    Alert.AlertType.INFORMATION,
+                    "Reporte exportado correctamente."
+            );
+
         } catch (Exception e) {
-            new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
+
+            e.printStackTrace();
+
+            mostrarAlerta(
+                    Alert.AlertType.ERROR,
+                    "Error al generar el reporte: " + e.getMessage()
+            );
         }
+    }
+
+    // Mostrar mensajes
+    private void mostrarAlerta(
+            Alert.AlertType tipo,
+            String mensaje
+    ) {
+
+        Alert alert = new Alert(tipo);
+
+        alert.setTitle("Reportes");
+        alert.setHeaderText(null);
+        alert.setContentText(mensaje);
+
+        alert.showAndWait();
     }
 }

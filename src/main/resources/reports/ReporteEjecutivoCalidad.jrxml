@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport name="ReporteEjecutivoCalidad"
+			  language="java"
+			  pageWidth="842"
+			  pageHeight="595"
+			  columnWidth="802"
+			  leftMargin="20"
+			  rightMargin="20"
+			  topMargin="20"
+			  bottomMargin="20"
+			  whenNoDataType="AllSectionsNoDetail">
+
+	<parameter name="USUARIO_ID" class="java.lang.Long"/>
+
+	<query language="SQL"><![CDATA[
+        WITH resumen AS (
+            SELECT
+                u.nombre AS estudiante,
+                s.id AS asignatura_id,
+                s.nombre AS asignatura,
+
+                COALESCE(SUM(a.puntosobtenidos), 0)
+                    AS obtenidos,
+
+                COALESCE(SUM(
+                    CASE
+                        WHEN a.puntosobtenidos IS NOT NULL
+                          OR a.estado = 'NO_ENTREGADA'
+                        THEN a.puntosmaximos
+                        ELSE 0
+                    END
+                ), 0) AS evaluados,
+
+                COUNT(a.id) AS actividades
+
+            FROM public.asignaturas s
+
+            INNER JOIN public.usuarios u
+                ON s.usuario_id = u.id
+
+            LEFT JOIN public.cortes c
+                ON c.asignatura_id = s.id
+
+            LEFT JOIN public.actividades a
+                ON a.corte_id = c.id
+
+            WHERE u.id = $P{USUARIO_ID}
+              AND s.carrera = u.carrera
+              AND s.activa = true
+
+            GROUP BY u.nombre, s.id, s.nombre
+        )
+
+        SELECT
+            estudiante,
+            asignatura,
+            actividades,
+
+            CAST(obtenidos AS DOUBLE PRECISION)
+                AS obtenidos,
+
+            CAST(evaluados AS DOUBLE PRECISION)
+                AS evaluados,
+
+            CAST(
+                obtenidos * 100.0 / NULLIF(evaluados, 0)
+                AS DOUBLE PRECISION
+            ) AS rendimiento,
+
+            CAST(GREATEST(210 - obtenidos, 0)
+                AS DOUBLE PRECISION) AS faltantes,
+
+            CAST(GREATEST(300 - evaluados, 0)
+                AS DOUBLE PRECISION) AS disponibles,
+
+            CASE
+                WHEN obtenidos >= 210
+                    THEN 'Meta alcanzada'
+
+                WHEN 210 - obtenidos > 300 - evaluados
+                    THEN 'Meta inalcanzable'
+
+                WHEN (210 - obtenidos) * 100.0 /
+                     NULLIF(300 - evaluados, 0) >= 80
+                    THEN 'Riesgo alto'
+
+                WHEN (210 - obtenidos) * 100.0 /
+                     NULLIF(300 - evaluados, 0) >= 60
+                    THEN 'Precaucion'
+
+                ELSE 'Favorable'
+            END AS riesgo
+
+        FROM resumen
+
+        ORDER BY asignatura
+    ]]></query>
+
+	<field name="estudiante" class="java.lang.String"/>
+	<field name="asignatura" class="java.lang.String"/>
+	<field name="actividades" class="java.lang.Long"/>
+	<field name="obtenidos" class="java.lang.Double"/>
+	<field name="evaluados" class="java.lang.Double"/>
+	<field name="rendimiento" class="java.lang.Double"/>
+	<field name="faltantes" class="java.lang.Double"/>
+	<field name="disponibles" class="java.lang.Double"/>
+	<field name="riesgo" class="java.lang.String"/>
+
+	<title height="100">
+
+		<element kind="rectangle"
+				 x="0" y="0" width="802" height="75"
+				 backcolor="#16365C" mode="Opaque"/>
+
+		<element kind="staticText"
+				 x="15" y="8" width="770" height="32"
+				 forecolor="#FFFFFF"
+				 fontSize="24.0" bold="true">
+			<text><![CDATA[QualityTrack]]></text>
+		</element>
+
+		<element kind="staticText"
+				 x="15" y="43" width="770" height="25"
+				 forecolor="#FFFFFF" fontSize="14.0">
+			<text><![CDATA[Reporte ejecutivo de rendimiento academico]]></text>
+		</element>
+
+		<element kind="textField"
+				 x="0" y="80" width="802" height="20"
+				 fontSize="12.0" bold="true">
+			<expression><![CDATA[
+                "Estudiante: " + $F{estudiante}
+            ]]></expression>
+		</element>
+
+	</title>
+
+	<columnHeader height="30">
+
+		<element kind="staticText"
+				 x="0" y="0" width="180" height="30"
+				 bold="true" backcolor="#DCE6F1" mode="Opaque">
+			<text><![CDATA[Asignatura]]></text>
+		</element>
+
+		<element kind="staticText"
+				 x="180" y="0" width="75" height="30"
+				 bold="true" backcolor="#DCE6F1" mode="Opaque">
+			<text><![CDATA[Actividades]]></text>
+		</element>
+
+		<element kind="staticText"
+				 x="255" y="0" width="75" height="30"
+				 bold="true" backcolor="#DCE6F1" mode="Opaque">
+			<text><![CDATA[Obtenidos]]></text>
+		</element>
+
+		<element kind="staticText"
+				 x="330" y="0" width="75" height="30"
+				 bold="true" backcolor="#DCE6F1" mode="Opaque">
+			<text><![CDATA[Evaluados]]></text>
+		</element>
+
+		<element kind="staticText"
+				 x="405" y="0" width="100" height="30"
+				 bold="true" backcolor="#DCE6F1" mode="Opaque">
+			<text><![CDATA[Rendimiento]]></text>
+		</element>
+
+		<element kind="staticText"
+				 x="505" y="0" width="75" height="30"
+				 bold="true" backcolor="#DCE6F1" mode="Opaque">
+			<text><![CDATA[Faltantes]]></text>
+		</element>
+
+		<element kind="staticText"
+				 x="580" y="0" width="85" height="30"
+				 bold="true" backcolor="#DCE6F1" mode="Opaque">
+			<text><![CDATA[Disponibles]]></text>
+		</element>
+
+		<element kind="staticText"
+				 x="665" y="0" width="137" height="30"
+				 bold="true" backcolor="#DCE6F1" mode="Opaque">
+			<text><![CDATA[Estado academico]]></text>
+		</element>
+
+	</columnHeader>
+
+	<detail>
+		<band height="35">
+
+			<element kind="textField"
+					 x="0" y="0" width="180" height="34"
+					 fontSize="10.0" textAdjust="StretchHeight">
+				<expression><![CDATA[$F{asignatura}]]></expression>
+			</element>
+
+			<element kind="textField"
+					 x="180" y="0" width="75" height="34"
+					 hTextAlign="Center">
+				<expression><![CDATA[$F{actividades}]]></expression>
+			</element>
+
+			<element kind="textField"
+					 x="255" y="0" width="75" height="34"
+					 pattern="0.##" hTextAlign="Center">
+				<expression><![CDATA[$F{obtenidos}]]></expression>
+			</element>
+
+			<element kind="textField"
+					 x="330" y="0" width="75" height="34"
+					 pattern="0.##" hTextAlign="Center">
+				<expression><![CDATA[$F{evaluados}]]></expression>
+			</element>
+
+			<element kind="textField"
+					 x="405" y="0" width="100" height="34"
+					 pattern="0.00'%'" hTextAlign="Center"
+					 blankWhenNull="true">
+				<expression><![CDATA[$F{rendimiento}]]></expression>
+			</element>
+
+			<element kind="textField"
+					 x="505" y="0" width="75" height="34"
+					 pattern="0.##" hTextAlign="Center">
+				<expression><![CDATA[$F{faltantes}]]></expression>
+			</element>
+
+			<element kind="textField"
+					 x="580" y="0" width="85" height="34"
+					 pattern="0.##" hTextAlign="Center">
+				<expression><![CDATA[$F{disponibles}]]></expression>
+			</element>
+
+			<element kind="textField"
+					 x="665" y="0" width="137" height="34"
+					 bold="true" fontSize="10.0">
+				<expression><![CDATA[$F{riesgo}]]></expression>
+			</element>
+
+			<element kind="line"
+					 x="0" y="34" width="802" height="1"
+					 forecolor="#D1D5DB"
+					 positionType="FixRelativeToBottom"/>
+
+		</band>
+	</detail>
+
+	<summary height="65">
+
+		<element kind="staticText"
+				 x="0" y="10" width="802" height="20"
+				 fontSize="12.0" bold="true">
+			<text><![CDATA[Interpretacion del reporte]]></text>
+		</element>
+
+		<element kind="staticText"
+				 x="0" y="30" width="802" height="30"
+				 fontSize="10.0">
+			<text><![CDATA[
+Meta academica: 210 de 300 puntos. El rendimiento considera solamente los puntos evaluados.
+            ]]></text>
+		</element>
+
+	</summary>
+
+	<pageFooter height="25">
+
+		<element kind="staticText"
+				 x="0" y="0" width="400" height="20"
+				 fontSize="10.0">
+			<text><![CDATA[QualityTrack - Control academico]]></text>
+		</element>
+
+		<element kind="textField"
+				 x="602" y="0" width="200" height="20"
+				 hTextAlign="Right">
+			<expression><![CDATA[
+                "Pagina " + $V{PAGE_NUMBER}
+            ]]></expression>
+		</element>
+
+	</pageFooter>
+
+</jasperReport>

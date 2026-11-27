@@ -1,158 +1,182 @@
-<!-- Created with Jaspersoft Studio version 7.0.8.final using JasperReports Library version 7.0.8-6f896111  -->
-<jasperReport name="Simple_Blue" language="java" pageWidth="595" pageHeight="842" columnWidth="535" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="99378db2-1319-4c3a-971c-aad953e3f390">
-	<property name="com.jaspersoft.studio.data.sql.tables" value="Y3JpdGVyaW9zICwxNSwxODcsNDQwOTRhOGEtZmU5ZS00YzZjLWE2MWEtZTNkZGI5NjY2NzI2O2Rl&#xa;dGFsbGVfZXZhbHVhY2lvbiAsMTMxLDgxLGU1NWY1MDc5LWQ2NzYtNDdjNC04MDBhLTA5MjM1NDVj&#xa;ZjQyODtldmFsdWFjaW9uZXMgLDE1LDE1LDhhNzNlNDZhLTJhMmItNGM5Zi04NjQyLTg0MTk3ZGRl&#xa;OTIwZTs="/>
-	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Adapter_QualityTrack"/>
-	<query language="SQL"><![CDATA[SELECT e.id AS evaluacion_id,
-	e.nombre AS evaluacion,
-	e.fecha,
-	c.nombre AS criterio,
-	c.peso AS peso_criterio,
-	de.calificacion,
-	de.pesoaplicado,
-	e.resultado AS resultado_total
-FROM detalle_evaluacion de
-	INNER JOIN evaluaciones e ON 
-	 e.id = de.evaluacion_id 
-	INNER JOIN criterios c ON 
-	 c.id = de.criterio_id 
-ORDER BY e.fecha DESC,
-	e.id DESC,
-	c.id ASC]]></query>
-	<field name="evaluacion_id" class="java.lang.Long">
-		<property name="com.jaspersoft.studio.field.name" value="evaluacion_id"/>
-		<property name="com.jaspersoft.studio.field.label" value="evaluacion_id"/>
-		<property name="com.jaspersoft.studio.field.tree.path" value="evaluaciones"/>
-	</field>
-	<field name="evaluacion" class="java.lang.String">
-		<property name="com.jaspersoft.studio.field.name" value="evaluacion"/>
-		<property name="com.jaspersoft.studio.field.label" value="evaluacion"/>
-		<property name="com.jaspersoft.studio.field.tree.path" value="evaluaciones"/>
-	</field>
-	<field name="fecha" class="java.sql.Date">
-		<property name="com.jaspersoft.studio.field.name" value="fecha"/>
-		<property name="com.jaspersoft.studio.field.label" value="fecha"/>
-		<property name="com.jaspersoft.studio.field.tree.path" value="evaluaciones"/>
-	</field>
-	<field name="criterio" class="java.lang.String">
-		<property name="com.jaspersoft.studio.field.name" value="criterio"/>
-		<property name="com.jaspersoft.studio.field.label" value="criterio"/>
-		<property name="com.jaspersoft.studio.field.tree.path" value="criterios"/>
-	</field>
-	<field name="peso_criterio" class="java.lang.Double">
-		<property name="com.jaspersoft.studio.field.name" value="peso_criterio"/>
-		<property name="com.jaspersoft.studio.field.label" value="peso_criterio"/>
-		<property name="com.jaspersoft.studio.field.tree.path" value="criterios"/>
-	</field>
-	<field name="calificacion" class="java.lang.Double">
-		<property name="com.jaspersoft.studio.field.name" value="calificacion"/>
-		<property name="com.jaspersoft.studio.field.label" value="calificacion"/>
-		<property name="com.jaspersoft.studio.field.tree.path" value="detalle_evaluacion"/>
-	</field>
-	<field name="pesoaplicado" class="java.lang.Double">
-		<property name="com.jaspersoft.studio.field.name" value="pesoaplicado"/>
-		<property name="com.jaspersoft.studio.field.label" value="pesoaplicado"/>
-		<property name="com.jaspersoft.studio.field.tree.path" value="detalle_evaluacion"/>
-	</field>
-	<field name="resultado_total" class="java.lang.Double">
-		<property name="com.jaspersoft.studio.field.name" value="resultado_total"/>
-		<property name="com.jaspersoft.studio.field.label" value="resultado_total"/>
-		<property name="com.jaspersoft.studio.field.tree.path" value="evaluaciones"/>
-	</field>
-	<background/>
-	<title height="72">
-		<element kind="frame" uuid="19a9bdc9-f3d8-4e24-8388-6ef4a07d47fb" x="-20" y="-20" width="595" height="92" backcolor="#006699" mode="Opaque">
-			<element kind="staticText" uuid="12faad57-3ede-41b2-9c3f-243c609eadab" x="20" y="20" width="234" height="43" forecolor="#FFFFFF" fontSize="34.0" bold="true">
-				<text><![CDATA[TITLE]]></text>
-			</element>
-			<element kind="staticText" uuid="ff7a4274-14a8-419a-aaea-e8b0ad922c42" x="395" y="43" width="180" height="20" forecolor="#FFFFFF" fontSize="14.0" bold="false" hTextAlign="Right">
-				<text><![CDATA[Add a description here]]></text>
-			</element>
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport name="ReporteCalificaciones"
+			  language="java"
+			  pageWidth="842"
+			  pageHeight="595"
+			  columnWidth="802"
+			  leftMargin="20"
+			  rightMargin="20"
+			  topMargin="20"
+			  bottomMargin="20"
+			  whenNoDataType="AllSectionsNoDetail">
+
+	<parameter name="USUARIO_ID" class="java.lang.Long"/>
+
+	<query language="SQL"><![CDATA[
+        SELECT
+            u.nombre AS estudiante,
+            s.nombre AS asignatura,
+            c.numero AS corte,
+            a.nombre AS actividad,
+            a.tipo,
+            a.estado,
+            a.puntosmaximos AS maximo,
+            a.puntosobtenidos AS obtenido
+        FROM public.actividades a
+        INNER JOIN public.cortes c
+            ON a.corte_id = c.id
+        INNER JOIN public.asignaturas s
+            ON c.asignatura_id = s.id
+        INNER JOIN public.usuarios u
+            ON s.usuario_id = u.id
+        WHERE u.id = $P{USUARIO_ID}
+          AND s.carrera = u.carrera
+          AND s.activa = true
+        ORDER BY s.nombre, c.numero, a.id
+    ]]></query>
+
+	<field name="estudiante" class="java.lang.String"/>
+	<field name="asignatura" class="java.lang.String"/>
+	<field name="corte" class="java.lang.Integer"/>
+	<field name="actividad" class="java.lang.String"/>
+	<field name="tipo" class="java.lang.String"/>
+	<field name="estado" class="java.lang.String"/>
+	<field name="maximo" class="java.lang.Double"/>
+	<field name="obtenido" class="java.lang.Double"/>
+
+	<title height="85">
+		<element kind="rectangle"
+				 x="0" y="0" width="802" height="75"
+				 backcolor="#16365C"/>
+
+		<element kind="staticText"
+				 x="15" y="8" width="770" height="32"
+				 forecolor="#FFFFFF"
+				 fontSize="24.0" bold="true">
+			<text><![CDATA[QualityTrack]]></text>
+		</element>
+
+		<element kind="staticText"
+				 x="15" y="43" width="770" height="25"
+				 forecolor="#FFFFFF" fontSize="14.0">
+			<text><![CDATA[Reporte de calificaciones academicas]]></text>
 		</element>
 	</title>
-	<pageHeader height="13"/>
-	<columnHeader height="21">
-		<element kind="line" uuid="e2314f69-0d83-4985-b80c-2f5804c6b533" x="-20" y="20" width="595" height="1" forecolor="#666666"/>
-		<element kind="staticText" uuid="58a0121a-e25c-42a0-a446-771e6368fb8f" x="0" y="0" width="69" height="20" forecolor="#006699" backcolor="#E6E6E6" mode="Opaque" fontSize="14.0" bold="true" hTextAlign="Center">
-			<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="1a8aa645-b856-4785-bf3e-4e0576002592"/>
-			<text><![CDATA[evaluacion_id]]></text>
+
+	<columnHeader height="30">
+
+		<element kind="staticText"
+				 x="0" y="0" width="180" height="30"
+				 bold="true" backcolor="#DCE6F1" mode="Opaque">
+			<text><![CDATA[Asignatura]]></text>
 		</element>
-		<element kind="staticText" uuid="e9884665-4bcb-476b-b813-a99fcb56e98b" x="69" y="0" width="69" height="20" forecolor="#006699" backcolor="#E6E6E6" mode="Opaque" fontSize="14.0" bold="true" hTextAlign="Center">
-			<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="89af5082-5c19-41f3-88c8-7eab8a009467"/>
-			<text><![CDATA[evaluacion]]></text>
+
+		<element kind="staticText"
+				 x="180" y="0" width="50" height="30"
+				 bold="true" backcolor="#DCE6F1" mode="Opaque">
+			<text><![CDATA[Corte]]></text>
 		</element>
-		<element kind="staticText" uuid="05723124-44cf-4546-bdb5-e24fbd4d9ab4" x="138" y="0" width="69" height="20" forecolor="#006699" backcolor="#E6E6E6" mode="Opaque" fontSize="14.0" bold="true" hTextAlign="Center">
-			<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="8a995010-67bf-43f5-b97b-0146da660cd5"/>
-			<text><![CDATA[fecha]]></text>
+
+		<element kind="staticText"
+				 x="230" y="0" width="190" height="30"
+				 bold="true" backcolor="#DCE6F1" mode="Opaque">
+			<text><![CDATA[Actividad]]></text>
 		</element>
-		<element kind="staticText" uuid="3616be62-c9df-41f9-a956-1977e2728bcb" x="207" y="0" width="69" height="20" forecolor="#006699" backcolor="#E6E6E6" mode="Opaque" fontSize="14.0" bold="true" hTextAlign="Center">
-			<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="b4b79d33-18e8-4b5f-9ca0-bf8584c22294"/>
-			<text><![CDATA[criterio]]></text>
+
+		<element kind="staticText"
+				 x="420" y="0" width="100" height="30"
+				 bold="true" backcolor="#DCE6F1" mode="Opaque">
+			<text><![CDATA[Tipo]]></text>
 		</element>
-		<element kind="staticText" uuid="41b8d985-95b3-463b-9382-0f4fa3e73baf" x="276" y="0" width="69" height="20" forecolor="#006699" backcolor="#E6E6E6" mode="Opaque" fontSize="14.0" bold="true" hTextAlign="Center">
-			<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="5ff619d2-4ad5-4c07-9d78-680b4ef40a30"/>
-			<text><![CDATA[peso_criterio]]></text>
+
+		<element kind="staticText"
+				 x="520" y="0" width="142" height="30"
+				 bold="true" backcolor="#DCE6F1" mode="Opaque">
+			<text><![CDATA[Estado]]></text>
 		</element>
-		<element kind="staticText" uuid="7b9c59c8-bc1d-461a-aebb-83341297b0d0" x="345" y="0" width="69" height="20" forecolor="#006699" backcolor="#E6E6E6" mode="Opaque" fontSize="14.0" bold="true" hTextAlign="Center">
-			<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="04f2b192-b924-42c8-b1a3-24b286093040"/>
-			<text><![CDATA[calificacion]]></text>
+
+		<element kind="staticText"
+				 x="662" y="0" width="70" height="30"
+				 bold="true" backcolor="#DCE6F1" mode="Opaque">
+			<text><![CDATA[Maximo]]></text>
 		</element>
-		<element kind="staticText" uuid="03def1bd-a289-4a92-bfc6-ba8a7639695d" x="414" y="0" width="69" height="20" forecolor="#006699" backcolor="#E6E6E6" mode="Opaque" fontSize="14.0" bold="true" hTextAlign="Center">
-			<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="1d40a190-dc87-49aa-92e8-a294637c6248"/>
-			<text><![CDATA[pesoaplicado]]></text>
+
+		<element kind="staticText"
+				 x="732" y="0" width="70" height="30"
+				 bold="true" backcolor="#DCE6F1" mode="Opaque">
+			<text><![CDATA[Obtenido]]></text>
 		</element>
-		<element kind="staticText" uuid="6e1f2e9f-afe6-4097-8f94-bb2a904138c5" x="483" y="0" width="69" height="20" forecolor="#006699" backcolor="#E6E6E6" mode="Opaque" fontSize="14.0" bold="true" hTextAlign="Center">
-			<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="695053f1-7295-4179-8e3d-cc48b2aa8065"/>
-			<text><![CDATA[resultado_total]]></text>
-		</element>
+
 	</columnHeader>
+
 	<detail>
-		<band height="20">
-			<element kind="line" uuid="1c3a63f1-6401-487b-930a-84c58a28fb02" x="0" y="19" width="555" height="1" positionType="FixRelativeToBottom"/>
-			<element kind="textField" uuid="e6ad9750-5002-4d86-9d2e-858cc2d3aafd" x="0" y="0" width="69" height="20" fontSize="14.0" textAdjust="StretchHeight">
-				<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="1a8aa645-b856-4785-bf3e-4e0576002592"/>
-				<expression><![CDATA[$F{evaluacion_id}]]></expression>
+		<band height="35">
+
+			<element kind="textField"
+					 x="0" y="0" width="180" height="34"
+					 fontSize="10.0" textAdjust="StretchHeight">
+				<expression><![CDATA[$F{asignatura}]]></expression>
 			</element>
-			<element kind="textField" uuid="06a47b9f-6946-42ef-ac67-31d9171f68fe" x="69" y="0" width="69" height="20" fontSize="14.0" textAdjust="StretchHeight">
-				<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="89af5082-5c19-41f3-88c8-7eab8a009467"/>
-				<expression><![CDATA[$F{evaluacion}]]></expression>
+
+			<element kind="textField"
+					 x="180" y="0" width="50" height="34"
+					 hTextAlign="Center">
+				<expression><![CDATA[$F{corte}]]></expression>
 			</element>
-			<element kind="textField" uuid="f1bf7865-11b0-4ac2-b63b-e88cf2b2d503" x="138" y="0" width="69" height="20" fontSize="14.0" textAdjust="StretchHeight">
-				<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="8a995010-67bf-43f5-b97b-0146da660cd5"/>
-				<expression><![CDATA[$F{fecha}]]></expression>
+
+			<element kind="textField"
+					 x="230" y="0" width="190" height="34"
+					 fontSize="10.0" textAdjust="StretchHeight">
+				<expression><![CDATA[$F{actividad}]]></expression>
 			</element>
-			<element kind="textField" uuid="bd09dc3c-a451-4428-9b57-c9b201dde973" x="207" y="0" width="69" height="20" fontSize="14.0" textAdjust="StretchHeight">
-				<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="b4b79d33-18e8-4b5f-9ca0-bf8584c22294"/>
-				<expression><![CDATA[$F{criterio}]]></expression>
+
+			<element kind="textField"
+					 x="420" y="0" width="100" height="34"
+					 fontSize="10.0">
+				<expression><![CDATA[$F{tipo}]]></expression>
 			</element>
-			<element kind="textField" uuid="36937276-bc1d-4b1b-9cf7-e2bf25a1a54e" x="276" y="0" width="69" height="20" fontSize="14.0" textAdjust="StretchHeight">
-				<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="5ff619d2-4ad5-4c07-9d78-680b4ef40a30"/>
-				<expression><![CDATA[$F{peso_criterio}]]></expression>
+
+			<element kind="textField"
+					 x="520" y="0" width="142" height="34"
+					 fontSize="10.0">
+				<expression><![CDATA[$F{estado}]]></expression>
 			</element>
-			<element kind="textField" uuid="35a4e375-ba5a-43e2-87ce-eaffaba0a5ff" x="345" y="0" width="69" height="20" fontSize="14.0" textAdjust="StretchHeight">
-				<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="04f2b192-b924-42c8-b1a3-24b286093040"/>
-				<expression><![CDATA[$F{calificacion}]]></expression>
+
+			<element kind="textField"
+					 x="662" y="0" width="70" height="34"
+					 pattern="0.##" hTextAlign="Center">
+				<expression><![CDATA[$F{maximo}]]></expression>
 			</element>
-			<element kind="textField" uuid="108376f3-955c-4bfe-a019-33ddc0419e6d" x="414" y="0" width="69" height="20" fontSize="14.0" textAdjust="StretchHeight">
-				<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="1d40a190-dc87-49aa-92e8-a294637c6248"/>
-				<expression><![CDATA[$F{pesoaplicado}]]></expression>
+
+			<element kind="textField"
+					 x="732" y="0" width="70" height="34"
+					 pattern="0.##" blankWhenNull="true"
+					 hTextAlign="Center">
+				<expression><![CDATA[$F{obtenido}]]></expression>
 			</element>
-			<element kind="textField" uuid="2fc8a793-6586-4f26-9ff5-aa3e0008e39f" x="483" y="0" width="69" height="20" fontSize="14.0" textAdjust="StretchHeight">
-				<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="695053f1-7295-4179-8e3d-cc48b2aa8065"/>
-				<expression><![CDATA[$F{resultado_total}]]></expression>
-			</element>
+
+			<element kind="line"
+					 x="0" y="34" width="802" height="1"
+					 forecolor="#D1D5DB"
+					 positionType="FixRelativeToBottom"/>
+
 		</band>
 	</detail>
-	<columnFooter/>
-	<pageFooter height="17">
-		<element kind="textField" uuid="418ff4ba-4627-45c1-8b16-a9a80615bbb1" x="0" y="4" width="515" height="13" backcolor="#E6E6E6" mode="Opaque" hTextAlign="Right">
-			<expression><![CDATA["Page "+$V{PAGE_NUMBER}+" of"]]></expression>
+
+	<pageFooter height="25">
+
+		<element kind="staticText"
+				 x="0" y="0" width="400" height="20"
+				 fontSize="10.0">
+			<text><![CDATA[QualityTrack - Control academico]]></text>
 		</element>
-		<element kind="textField" uuid="7f56dcaf-0f29-4d6d-89bc-4f210375190f" x="515" y="4" width="40" height="13" backcolor="#E6E6E6" mode="Opaque" evaluationTime="Report">
-			<expression><![CDATA[" " + $V{PAGE_NUMBER}]]></expression>
+
+		<element kind="textField"
+				 x="602" y="0" width="200" height="20"
+				 hTextAlign="Right">
+			<expression><![CDATA["Pagina " + $V{PAGE_NUMBER}]]></expression>
 		</element>
-		<element kind="textField" uuid="e6169560-6787-470a-9c5b-2d3485e3154b" x="0" y="4" width="100" height="13" pattern="EEEEE dd MMMMM yyyy">
-			<expression><![CDATA[new java.util.Date()]]></expression>
-		</element>
+
 	</pageFooter>
-	<summary/>
+
 </jasperReport>
