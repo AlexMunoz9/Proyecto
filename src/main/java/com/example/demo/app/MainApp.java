@@ -3,6 +3,7 @@ package com.example.demo.app;
 import com.example.demo.dao.UsuarioDao;
 import com.example.demo.model.Usuario;
 import com.example.demo.util.JpaUtil;
+import com.example.demo.util.TemaUtil;
 import com.example.demo.view.DashboardView;
 
 import javafx.application.Application;
@@ -34,23 +35,32 @@ public class MainApp extends Application {
         mostrarLogin();
     }
 
+    // Estilos
+
     private void aplicarEstilos(Scene scene) {
 
-        var recurso = getClass().getResource("/styles.css");
+        var recurso = MainApp.class.getResource("/styles.css");
 
-        if (recurso != null) {
+        if (recurso == null) {
 
-            scene.getStylesheets().add(
-                    recurso.toExternalForm()
+            throw new IllegalStateException(
+                    "No se encontró styles.css"
             );
         }
+
+        scene.getStylesheets().setAll(
+                recurso.toExternalForm()
+        );
     }
+
+    // Pantalla de autenticación
 
     private void mostrarPantalla(VBox contenido) {
 
         contenido.setAlignment(Pos.CENTER);
         contenido.setMaxWidth(420);
-        contenido.setPadding(new Insets(30));
+        contenido.setMaxHeight(Region.USE_PREF_SIZE);
+        contenido.setPadding(new Insets(35));
 
         contenido.getStyleClass().add("auth-card");
 
@@ -59,10 +69,22 @@ public class MainApp extends Application {
         root.setPadding(new Insets(25));
         root.getStyleClass().add("auth-background");
 
+        StackPane.setAlignment(contenido, Pos.CENTER);
+
         ScrollPane scroll = new ScrollPane(root);
+
+        scroll.getStyleClass().add("auth-scroll");
 
         scroll.setFitToWidth(true);
         scroll.setFitToHeight(true);
+
+        scroll.setHbarPolicy(
+                ScrollPane.ScrollBarPolicy.NEVER
+        );
+
+        scroll.setVbarPolicy(
+                ScrollPane.ScrollBarPolicy.AS_NEEDED
+        );
 
         stage.setMaximized(false);
         stage.setMinWidth(500);
@@ -76,6 +98,8 @@ public class MainApp extends Application {
         stage.centerOnScreen();
         stage.show();
     }
+
+    // Controles
 
     private TextField crearCampo(String texto) {
 
@@ -115,12 +139,13 @@ public class MainApp extends Application {
         return titulo;
     }
 
+    // Selector de carreras
+
     private ComboBox<String> crearSelectorCarreras() {
 
         ComboBox<String> carrera = new ComboBox<>();
 
         carrera.getItems().addAll(
-
                 "Ingeniería en Sistemas",
                 "Ingeniería Industrial",
                 "Ingeniería Civil",
@@ -158,6 +183,8 @@ public class MainApp extends Application {
         return carrera;
     }
 
+    // Mensajes
+
     private void mostrarError(String mensaje) {
 
         Alert alerta = new Alert(Alert.AlertType.ERROR);
@@ -191,6 +218,8 @@ public class MainApp extends Application {
 
         alerta.showAndWait();
     }
+
+    // Operaciones en segundo plano
 
     private <T> void ejecutarOperacion(
             VBox formulario,
@@ -227,7 +256,7 @@ public class MainApp extends Application {
                 ex.printStackTrace();
 
                 mostrarError(
-                        "La operación terminó, pero no se pudo abrir la siguiente pantalla."
+                        "No se pudo abrir la siguiente pantalla."
                 );
             }
         });
@@ -249,9 +278,9 @@ public class MainApp extends Application {
             } else {
 
                 mostrarError(
-                        "No se pudo completar la operación. " +
-                                "Verifica la conexión con PostgreSQL " +
-                                "y revisa la terminal."
+                        "No se pudo completar la operación. "
+                                + "Verifica la conexión con PostgreSQL "
+                                + "y revisa la terminal."
                 );
             }
         });
@@ -263,6 +292,8 @@ public class MainApp extends Application {
         hilo.start();
     }
 
+    // Inicio de sesión
+
     private void mostrarLogin() {
 
         usuarioActual = null;
@@ -273,15 +304,13 @@ public class MainApp extends Application {
                 "Seguimiento del rendimiento académico"
         );
 
+        subtitulo.setWrapText(true);
+
         TextField username = crearCampo("Usuario");
 
-        PasswordField password = crearPassword(
-                "Contraseña"
-        );
+        PasswordField password = crearPassword("Contraseña");
 
-        TextField passwordVisible = crearCampo(
-                "Contraseña"
-        );
+        TextField passwordVisible = crearCampo("Contraseña");
 
         passwordVisible.textProperty().bindBidirectional(
                 password.textProperty()
@@ -330,8 +359,7 @@ public class MainApp extends Application {
             String usuarioIngresado =
                     username.getText().trim();
 
-            String claveIngresada =
-                    password.getText();
+            String claveIngresada = password.getText();
 
             if (usuarioIngresado.isBlank()
                     || claveIngresada.isBlank()) {
@@ -344,11 +372,8 @@ public class MainApp extends Application {
             }
 
             ejecutarOperacion(
-
                     formulario,
-
                     estado,
-
                     "Iniciando sesión...",
 
                     () -> dao.login(
@@ -361,7 +386,7 @@ public class MainApp extends Application {
                         if (usuario == null) {
 
                             mostrarError(
-                                    "No se pudo iniciar sesión."
+                                    "Usuario o contraseña incorrectos."
                             );
 
                             return;
@@ -393,6 +418,8 @@ public class MainApp extends Application {
         mostrarPantalla(contenido);
     }
 
+    // Registro
+
     private void mostrarRegistro() {
 
         Label titulo = crearTitulo("Crear cuenta");
@@ -401,16 +428,11 @@ public class MainApp extends Application {
                 "Registra tu perfil de estudiante"
         );
 
-        TextField nombre = crearCampo(
-                "Nombre completo"
-        );
+        TextField nombre = crearCampo("Nombre completo");
 
-        TextField username = crearCampo(
-                "Nombre de usuario"
-        );
+        TextField username = crearCampo("Nombre de usuario");
 
-        ComboBox<String> carrera =
-                crearSelectorCarreras();
+        ComboBox<String> carrera = crearSelectorCarreras();
 
         TextField otraCarrera = crearCampo(
                 "Escribe el nombre de tu carrera"
@@ -439,9 +461,7 @@ public class MainApp extends Application {
                 "Confirmar contraseña"
         );
 
-        TextField passwordVisible = crearCampo(
-                "Contraseña"
-        );
+        TextField passwordVisible = crearCampo("Contraseña");
 
         TextField confirmarVisible = crearCampo(
                 "Confirmar contraseña"
@@ -509,20 +529,15 @@ public class MainApp extends Application {
 
         registrar.setOnAction(e -> {
 
-            String nombreIngresado =
-                    nombre.getText().trim();
+            String nombreIngresado = nombre.getText().trim();
 
-            String usuarioIngresado =
-                    username.getText().trim();
+            String usuarioIngresado = username.getText().trim();
 
-            String claveIngresada =
-                    password.getText();
+            String claveIngresada = password.getText();
 
-            String confirmacion =
-                    confirmar.getText();
+            String confirmacion = confirmar.getText();
 
-            String carreraSeleccionada =
-                    carrera.getValue();
+            String carreraSeleccionada = carrera.getValue();
 
             if (nombreIngresado.isBlank()
                     || usuarioIngresado.isBlank()
@@ -546,12 +561,11 @@ public class MainApp extends Application {
                 return;
             }
 
-            if (!usuarioIngresado.matches(
-                    "[a-zA-Z0-9._-]+")) {
+            if (!usuarioIngresado.matches("[a-zA-Z0-9._-]+")) {
 
                 mostrarError(
-                        "El usuario solo puede contener letras, " +
-                                "números, puntos, guiones y guiones bajos."
+                        "El usuario solo puede contener letras, "
+                                + "números, puntos, guiones y guiones bajos."
                 );
 
                 return;
@@ -575,16 +589,14 @@ public class MainApp extends Application {
                 return;
             }
 
-            if ("Otra carrera".equals(carreraSeleccionada)) {
+            if ("Otra carrera".equals(carreraSeleccionada)
+                    && otraCarrera.getText().isBlank()) {
 
-                if (otraCarrera.getText().isBlank()) {
+                mostrarError(
+                        "Escribe el nombre de tu carrera."
+                );
 
-                    mostrarError(
-                            "Escribe el nombre de tu carrera."
-                    );
-
-                    return;
-                }
+                return;
             }
 
             final String carreraFinal =
@@ -593,11 +605,8 @@ public class MainApp extends Application {
                             : carreraSeleccionada;
 
             ejecutarOperacion(
-
                     formulario,
-
                     estado,
-
                     "Creando tu cuenta...",
 
                     () -> {
@@ -615,8 +624,8 @@ public class MainApp extends Application {
                     resultado -> {
 
                         mostrarMensaje(
-                                "Tu cuenta ha sido creada correctamente.\n" +
-                                        "Ya puedes iniciar sesión."
+                                "Tu cuenta ha sido creada correctamente.\n"
+                                        + "Ya puedes iniciar sesión."
                         );
 
                         mostrarLogin();
@@ -643,6 +652,8 @@ public class MainApp extends Application {
         mostrarPantalla(contenido);
     }
 
+    // Dashboard
+
     private void mostrarDashboard() {
 
         DashboardView dashboard = new DashboardView(
@@ -658,10 +669,14 @@ public class MainApp extends Application {
 
         aplicarEstilos(scene);
 
+        TemaUtil.aplicarTema(scene);
+
         stage.setScene(scene);
 
         stage.setMaximized(true);
     }
+
+    // Cierre de aplicación
 
     @Override
     public void stop() {
