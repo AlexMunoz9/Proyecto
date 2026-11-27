@@ -1,0 +1,96 @@
+<!-- Created with Jaspersoft Studio version 7.0.8.final using JasperReports Library version 7.0.8-6f896111  -->
+<jasperReport name="Simple_Blue" language="java" pageWidth="595" pageHeight="842" columnWidth="535" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="7be31fd0-0b91-4da3-991d-41019395f402">
+	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Adapter_QualityTrack"/>
+	<query language="SQL"><![CDATA[SELECT
+    id,
+    descripcion AS accion_correctiva,
+    estado AS estado_accion,
+    responsable
+FROM acciones_correctivas]]></query>
+	<field name="id" class="java.lang.Long">
+		<property name="com.jaspersoft.studio.field.name" value="id"/>
+		<property name="com.jaspersoft.studio.field.label" value="id"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value="acciones_correctivas"/>
+	</field>
+	<field name="accion_correctiva" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.name" value="accion_correctiva"/>
+		<property name="com.jaspersoft.studio.field.label" value="accion_correctiva"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value="acciones_correctivas"/>
+	</field>
+	<field name="estado_accion" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.name" value="estado_accion"/>
+		<property name="com.jaspersoft.studio.field.label" value="estado_accion"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value="acciones_correctivas"/>
+	</field>
+	<field name="responsable" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.name" value="responsable"/>
+		<property name="com.jaspersoft.studio.field.label" value="responsable"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value="acciones_correctivas"/>
+	</field>
+	<background/>
+	<title height="72">
+		<element kind="frame" uuid="06a819a5-1d4a-4dd2-b6bc-4ec143ef00fd" x="-20" y="-20" width="595" height="92" backcolor="#006699" mode="Opaque">
+			<element kind="staticText" uuid="606b4b8c-b879-4dd0-8112-95b4d8d3d684" x="20" y="20" width="234" height="43" forecolor="#FFFFFF" fontSize="34.0" bold="true">
+				<text><![CDATA[TITLE]]></text>
+			</element>
+			<element kind="staticText" uuid="835d7e31-219e-4ad6-9522-a23fdd3d0ea1" x="395" y="43" width="180" height="20" forecolor="#FFFFFF" fontSize="14.0" bold="false" hTextAlign="Right">
+				<text><![CDATA[Add a description here]]></text>
+			</element>
+		</element>
+	</title>
+	<pageHeader height="13"/>
+	<columnHeader height="21">
+		<element kind="line" uuid="315e14ef-6f75-4f2f-8d05-018c28689892" x="-20" y="20" width="595" height="1" forecolor="#666666"/>
+		<element kind="staticText" uuid="2a0412c3-76ea-42ea-bf81-e78d831f9894" x="0" y="0" width="138" height="20" forecolor="#006699" backcolor="#E6E6E6" mode="Opaque" fontSize="14.0" bold="true" hTextAlign="Center">
+			<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="58877e21-8f73-431d-818c-46601d07bafd"/>
+			<text><![CDATA[id]]></text>
+		</element>
+		<element kind="staticText" uuid="63da3b48-480a-4324-8575-b8896dff2b49" x="138" y="0" width="138" height="20" forecolor="#006699" backcolor="#E6E6E6" mode="Opaque" fontSize="14.0" bold="true" hTextAlign="Center">
+			<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="73f0d7b2-6ca0-4324-aae5-0cc126cd71c3"/>
+			<text><![CDATA[accion_correctiva]]></text>
+		</element>
+		<element kind="staticText" uuid="d527b95c-74fc-4e3f-900c-b7e77ae2ce09" x="276" y="0" width="138" height="20" forecolor="#006699" backcolor="#E6E6E6" mode="Opaque" fontSize="14.0" bold="true" hTextAlign="Center">
+			<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="28635d0a-6e82-42bf-a2e7-04029f125e63"/>
+			<text><![CDATA[estado_accion]]></text>
+		</element>
+		<element kind="staticText" uuid="342fec2a-060e-4330-90c8-da804519f4a0" x="414" y="0" width="138" height="20" forecolor="#006699" backcolor="#E6E6E6" mode="Opaque" fontSize="14.0" bold="true" hTextAlign="Center">
+			<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="af71695d-4539-4928-bd59-7dae99c9835f"/>
+			<text><![CDATA[responsable]]></text>
+		</element>
+	</columnHeader>
+	<detail>
+		<band height="20">
+			<element kind="line" uuid="ae7f1640-a274-4387-99a2-0df8a95206fd" x="0" y="19" width="555" height="1" positionType="FixRelativeToBottom"/>
+			<element kind="textField" uuid="9cbd54ec-7a93-4004-9c3c-d321641294bf" x="0" y="0" width="138" height="20" fontSize="14.0" textAdjust="StretchHeight">
+				<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="58877e21-8f73-431d-818c-46601d07bafd"/>
+				<expression><![CDATA[$F{id}]]></expression>
+			</element>
+			<element kind="textField" uuid="99cad23a-eaee-424f-9ff3-cba1a3cd8e65" x="138" y="0" width="138" height="20" fontSize="14.0" textAdjust="StretchHeight">
+				<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="73f0d7b2-6ca0-4324-aae5-0cc126cd71c3"/>
+				<expression><![CDATA[$F{accion_correctiva}]]></expression>
+			</element>
+			<element kind="textField" uuid="aaeaf796-845e-471e-8d90-9b93aed85680" x="276" y="0" width="138" height="20" fontSize="14.0" textAdjust="StretchHeight">
+				<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="28635d0a-6e82-42bf-a2e7-04029f125e63"/>
+				<expression><![CDATA[$F{estado_accion}]]></expression>
+			</element>
+			<element kind="textField" uuid="cd69dc5c-9976-4791-87d3-f890b480f2ae" x="414" y="0" width="138" height="20" fontSize="14.0" textAdjust="StretchHeight">
+				<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="af71695d-4539-4928-bd59-7dae99c9835f"/>
+				<expression><![CDATA[$F{responsable}]]></expression>
+			</element>
+		</band>
+	</detail>
+	<columnFooter/>
+	<pageFooter height="17">
+		<element kind="textField" uuid="a790fced-46eb-49d0-bcdc-a180af191bfc" x="0" y="4" width="515" height="13" backcolor="#E6E6E6" mode="Opaque" hTextAlign="Right">
+			<expression><![CDATA["Page "+$V{PAGE_NUMBER}+" of"]]></expression>
+		</element>
+		<element kind="textField" uuid="cb61b4ac-bc6a-41e5-8df6-e717dde909e0" x="515" y="4" width="40" height="13" backcolor="#E6E6E6" mode="Opaque" evaluationTime="Report">
+			<expression><![CDATA[" " + $V{PAGE_NUMBER}]]></expression>
+		</element>
+		<element kind="textField" uuid="434c4030-82ef-432c-b3dd-47e0e4f0bc7a" x="0" y="4" width="100" height="13" pattern="EEEEE dd MMMMM yyyy">
+			<expression><![CDATA[new java.util.Date()]]></expression>
+		</element>
+	</pageFooter>
+	<summary/>
+</jasperReport>

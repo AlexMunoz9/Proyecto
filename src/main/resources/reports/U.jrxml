@@ -1,0 +1,117 @@
+<!-- Created with Jaspersoft Studio version 7.0.8.final using JasperReports Library version 7.0.8-6f896111  -->
+<jasperReport name="U" language="java" pageWidth="595" pageHeight="842" columnWidth="535" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="3f4767f8-b7cf-456e-90a3-f3c93834ca07">
+	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Adapter_QualityTrack"/>
+	<query language="SQL"><![CDATA[SELECT * FROM public.usuarios]]></query>
+	<field name="id" class="java.lang.Long">
+		<property name="com.jaspersoft.studio.field.name" value="id"/>
+		<property name="com.jaspersoft.studio.field.label" value="id"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value="usuarios"/>
+	</field>
+	<field name="nombre" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.name" value="nombre"/>
+		<property name="com.jaspersoft.studio.field.label" value="nombre"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value="usuarios"/>
+	</field>
+	<field name="rol" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.name" value="rol"/>
+		<property name="com.jaspersoft.studio.field.label" value="rol"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value="usuarios"/>
+	</field>
+	<field name="username" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.name" value="username"/>
+		<property name="com.jaspersoft.studio.field.label" value="username"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value="usuarios"/>
+	</field>
+	<field name="carrera" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.name" value="carrera"/>
+		<property name="com.jaspersoft.studio.field.label" value="carrera"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value="usuarios"/>
+	</field>
+	<field name="rutafoto" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.name" value="rutafoto"/>
+		<property name="com.jaspersoft.studio.field.label" value="rutafoto"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value="usuarios"/>
+	</field>
+	<background/>
+	<title height="72">
+		<element kind="frame" uuid="52f505ac-2c05-4b8f-86bc-2752921767b0" x="-20" y="-20" width="595" height="92" backcolor="#006699" mode="Opaque">
+			<element kind="staticText" uuid="2f3a9ec4-182c-4b72-9ca6-998f1dc18961" x="20" y="20" width="234" height="43" forecolor="#FFFFFF" fontSize="34.0" bold="true">
+				<text><![CDATA[TITLE]]></text>
+			</element>
+			<element kind="staticText" uuid="e05141b9-0f6b-4ae0-9313-a79e183aca69" x="395" y="43" width="180" height="20" forecolor="#FFFFFF" fontSize="14.0" bold="false" hTextAlign="Right">
+				<text><![CDATA[Add a description here]]></text>
+			</element>
+		</element>
+	</title>
+	<pageHeader height="13"/>
+	<columnHeader height="21">
+		<element kind="line" uuid="5751ad55-c029-4719-af8a-8695264e4432" x="-20" y="20" width="595" height="1" forecolor="#666666"/>
+		<element kind="staticText" uuid="296b92d8-4ea9-43c9-92de-de22e9fe5057" x="0" y="0" width="92" height="20" forecolor="#006699" backcolor="#E6E6E6" mode="Opaque" fontSize="14.0" bold="true" hTextAlign="Center">
+			<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="43e8c084-9814-48ec-aab2-b86391ce4e1c"/>
+			<text><![CDATA[id]]></text>
+		</element>
+		<element kind="staticText" uuid="5e0b9b5a-d489-4cdc-a475-c4b9632f84ef" x="92" y="0" width="92" height="20" forecolor="#006699" backcolor="#E6E6E6" mode="Opaque" fontSize="14.0" bold="true" hTextAlign="Center">
+			<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="4339e708-3761-4f46-9711-72a1b1e7e2ca"/>
+			<text><![CDATA[nombre]]></text>
+		</element>
+		<element kind="staticText" uuid="d8879275-060d-481c-8d2a-d064d296011c" x="184" y="0" width="92" height="20" forecolor="#006699" backcolor="#E6E6E6" mode="Opaque" fontSize="14.0" bold="true" hTextAlign="Center">
+			<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="5016f43a-4890-4821-8ec2-100971963e94"/>
+			<text><![CDATA[rol]]></text>
+		</element>
+		<element kind="staticText" uuid="b9224a4b-e195-4371-84d0-10fd0401c182" x="276" y="0" width="92" height="20" forecolor="#006699" backcolor="#E6E6E6" mode="Opaque" fontSize="14.0" bold="true" hTextAlign="Center">
+			<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="b2105600-60f8-4e12-ab5f-1d7fac810d6a"/>
+			<text><![CDATA[username]]></text>
+		</element>
+		<element kind="staticText" uuid="2cdde112-7c0b-4dfb-a479-4a304ffa88ab" x="368" y="0" width="92" height="20" forecolor="#006699" backcolor="#E6E6E6" mode="Opaque" fontSize="14.0" bold="true" hTextAlign="Center">
+			<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="70f527f6-d93d-4a6e-9ef0-a1f33cfbec19"/>
+			<text><![CDATA[carrera]]></text>
+		</element>
+		<element kind="staticText" uuid="d1afdb96-d42c-47ee-b172-3ae86dde511a" x="460" y="0" width="92" height="20" forecolor="#006699" backcolor="#E6E6E6" mode="Opaque" fontSize="14.0" bold="true" hTextAlign="Center">
+			<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="17c4c54d-9e51-44ee-a2a5-52603e99c758"/>
+			<text><![CDATA[rutafoto]]></text>
+		</element>
+	</columnHeader>
+	<detail>
+		<band height="20">
+			<element kind="line" uuid="7d80d138-bd73-4e53-a3d1-8f1311ba0e71" x="0" y="19" width="555" height="1" positionType="FixRelativeToBottom"/>
+			<element kind="textField" uuid="d419c7ed-3947-4937-b3ea-2d44fef5b546" x="0" y="0" width="92" height="20" fontSize="14.0" textAdjust="StretchHeight">
+				<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="43e8c084-9814-48ec-aab2-b86391ce4e1c"/>
+				<expression><![CDATA[$F{id}]]></expression>
+			</element>
+			<element kind="textField" uuid="c628666c-56aa-47b1-93e1-64c986432c7e" x="92" y="0" width="92" height="20" fontSize="14.0" textAdjust="StretchHeight">
+				<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="4339e708-3761-4f46-9711-72a1b1e7e2ca"/>
+				<expression><![CDATA[$F{nombre}]]></expression>
+			</element>
+			<element kind="textField" uuid="2d0e4f1c-3a58-4160-a537-56e6f0b1bb5c" x="184" y="0" width="92" height="20" fontSize="14.0" textAdjust="StretchHeight">
+				<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="5016f43a-4890-4821-8ec2-100971963e94"/>
+				<expression><![CDATA[$F{rol}]]></expression>
+			</element>
+			<element kind="textField" uuid="4adecc7e-17c6-4d0b-bea9-3e437d7a9501" x="276" y="0" width="92" height="20" fontSize="14.0" textAdjust="StretchHeight">
+				<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="b2105600-60f8-4e12-ab5f-1d7fac810d6a"/>
+				<expression><![CDATA[$F{username}]]></expression>
+			</element>
+			<element kind="textField" uuid="5598b4c9-e82b-40c6-9d11-7e27089f49f4" x="368" y="0" width="92" height="20" fontSize="14.0" textAdjust="StretchHeight">
+				<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="70f527f6-d93d-4a6e-9ef0-a1f33cfbec19"/>
+				<expression><![CDATA[$F{carrera}]]></expression>
+			</element>
+			<element kind="textField" uuid="491fd941-c9e5-4b32-b021-d4a2b3fde067" x="460" y="0" width="92" height="20" fontSize="14.0" textAdjust="StretchHeight">
+				<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="17c4c54d-9e51-44ee-a2a5-52603e99c758"/>
+				<expression><![CDATA[$F{rutafoto}]]></expression>
+			</element>
+		</band>
+	</detail>
+	<columnFooter/>
+	<pageFooter height="17">
+		<element kind="textField" uuid="4f893d4a-9d19-49e7-bb9b-55b341a72587" x="0" y="4" width="515" height="13" backcolor="#E6E6E6" mode="Opaque" hTextAlign="Right">
+			<expression><![CDATA["Page "+$V{PAGE_NUMBER}+" of"]]></expression>
+		</element>
+		<element kind="textField" uuid="d69f27ac-9d61-4a35-9d6e-16f3234096ab" x="515" y="4" width="40" height="13" backcolor="#E6E6E6" mode="Opaque" evaluationTime="Report">
+			<expression><![CDATA[" " + $V{PAGE_NUMBER}]]></expression>
+		</element>
+		<element kind="textField" uuid="a83012c6-5d10-43ed-858d-150f6c037bc1" x="0" y="4" width="100" height="13" pattern="EEEEE dd MMMMM yyyy">
+			<expression><![CDATA[new java.util.Date()]]></expression>
+		</element>
+	</pageFooter>
+	<summary/>
+</jasperReport>

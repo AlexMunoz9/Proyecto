@@ -133,6 +133,8 @@ public class DashboardView {
                 id -> new AlertasView(id).getView()
         );
 
+        registrarModulo("Reportes", id-> new ReporteView(id).getView());
+
         configurarFiltros();
         mostrarInicio();
     }

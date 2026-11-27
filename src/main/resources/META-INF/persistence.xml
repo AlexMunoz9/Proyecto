@@ -23,7 +23,7 @@
                       value="org.postgresql.Driver"/>
 
             <property name="jakarta.persistence.jdbc.url"
-                      value="jdbc:postgresql://localhost:5432/PROYECTO"/>
+                      value="jdbc:postgresql://localhost:5432/qualitytrack"/>
 
             <property name="jakarta.persistence.jdbc.user"
                       value="postgres"/>

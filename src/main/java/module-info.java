@@ -6,6 +6,7 @@ module com.example.demo {
     requires jakarta.persistence;
     requires org.hibernate.orm.core;
     requires java.sql;
+    requires net.sf.jasperreports.core;
 
 
     opens com.example.demo to javafx.fxml, org.hibernate.orm.core;
