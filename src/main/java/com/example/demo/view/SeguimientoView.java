@@ -17,7 +17,6 @@ public class SeguimientoView {
             new SeguimientoService();
 
     private final VBox root = new VBox(20);
-
     private final VBox resultados = new VBox(20);
 
     private final ComboBox<String> semestreCombo =
@@ -62,8 +61,8 @@ public class SeguimientoView {
         titulo.getStyleClass().add("page-title");
 
         Label subtitulo = new Label(
-                "Consulta tus calificaciones, "
-                        + "rendimiento y progreso académico."
+                "Consulta tus calificaciones, rendimiento, "
+                        + "hábitos de entrega y progreso académico."
         );
 
         subtitulo.getStyleClass().add("page-subtitle");
@@ -124,6 +123,7 @@ public class SeguimientoView {
         semestreCombo.setOnAction(e -> {
 
             if (!cargando) {
+
                 cargarAsignaturas();
             }
         });
@@ -131,10 +131,13 @@ public class SeguimientoView {
         asignaturaCombo.setOnAction(e -> {
 
             if (!cargando) {
+
                 cargarSeguimiento();
             }
         });
     }
+
+    // Crear panel de filtros
 
     private VBox crearPanelFiltros() {
 
@@ -153,6 +156,9 @@ public class SeguimientoView {
                 new Label("Asignatura"),
                 asignaturaCombo
         );
+
+        campoSemestre.setMaxWidth(Double.MAX_VALUE);
+        campoAsignatura.setMaxWidth(Double.MAX_VALUE);
 
         HBox.setHgrow(
                 campoSemestre,
@@ -194,6 +200,8 @@ public class SeguimientoView {
         return panel;
     }
 
+    // Obtener semestre seleccionado
+
     private Integer obtenerSemestre() {
 
         String valor = semestreCombo.getValue();
@@ -219,7 +227,9 @@ public class SeguimientoView {
 
             Long anterior =
                     asignaturaCombo.getValue() == null
+
                             ? null
+
                             : asignaturaCombo.getValue().id();
 
             var asignaturas =
@@ -233,11 +243,16 @@ public class SeguimientoView {
             );
 
             var seleccion = asignaturas.stream()
+
                     .filter(a -> a.id().equals(anterior))
+
                     .findFirst()
+
                     .orElse(
                             asignaturas.isEmpty()
+
                                     ? null
+
                                     : asignaturas.getFirst()
                     );
 
@@ -267,12 +282,14 @@ public class SeguimientoView {
 
         if (asignatura == null) {
 
-            resultados.getChildren().add(
-                    new Label(
-                            "No hay asignaturas disponibles "
-                                    + "para el semestre seleccionado."
-                    )
+            Label mensaje = new Label(
+                    "No hay asignaturas disponibles "
+                            + "para el semestre seleccionado."
             );
+
+            mensaje.setWrapText(true);
+
+            resultados.getChildren().add(mensaje);
 
             return;
         }
@@ -293,43 +310,12 @@ public class SeguimientoView {
 
             nombre.setWrapText(true);
 
-            HBox indicadores = new HBox(
-                    15,
-
-                    crearIndicador(
-                            "Puntos acumulados",
-                            formato(resumen.acumulado())
-                                    + " / 300"
-                    ),
-
-                    crearIndicador(
-                            "Rendimiento",
-                            resumen.rendimiento() == null
-                                    ? "Sin evaluar"
-                                    : formato(
-                                    resumen.rendimiento()
-                            ) + "%"
-                    ),
-
-                    crearIndicador(
-                            "Puntos para aprobar",
-                            formato(
-                                    resumen.alerta()
-                                            .getPuntosNecesarios()
-                            )
-                    ),
-
-                    crearIndicador(
-                            "Puntos disponibles",
-                            formato(resumen.disponibles())
-                    )
-            );
-
             resultados.getChildren().addAll(
                     nombre,
-                    indicadores,
+                    crearIndicadoresAcademicos(resumen),
                     crearPanelProgreso(resumen),
                     crearPanelCortes(resumen),
+                    crearPanelHabitos(resumen),
                     crearPanelEstado(resumen)
             );
 
@@ -339,11 +325,113 @@ public class SeguimientoView {
         }
     }
 
+    // Indicadores académicos
+
+    private GridPane crearIndicadoresAcademicos(
+            SeguimientoService.ResumenAsignatura resumen) {
+
+        GridPane indicadores = crearCuadricula(3);
+
+        indicadores.add(
+                crearIndicador(
+                        "Puntos acumulados",
+                        formato(resumen.acumulado()) + " / 300"
+                ),
+                0, 0
+        );
+
+        indicadores.add(
+                crearIndicador(
+                        "Rendimiento",
+                        formatoPorcentaje(resumen.rendimiento())
+                ),
+                1, 0
+        );
+
+        indicadores.add(
+                crearIndicador(
+                        "Puntos para aprobar",
+                        formato(resumen.faltantes())
+                ),
+                2, 0
+        );
+
+        indicadores.add(
+                crearIndicador(
+                        "Puntos disponibles",
+                        formato(resumen.disponibles())
+                ),
+                0, 1
+        );
+
+        indicadores.add(
+                crearIndicador(
+                        "Puntos perdidos",
+                        formato(resumen.perdidos()),
+                        resumen.perdidos() > 0
+                                ? "academic-danger"
+                                : null
+                ),
+                1, 1
+        );
+
+        indicadores.add(
+                crearIndicador(
+                        "Máximo alcanzable",
+                        formato(resumen.maximoAlcanzable())
+                                + " / 300"
+                ),
+                2, 1
+        );
+
+        return indicadores;
+    }
+
+    // Crear cuadrícula de indicadores
+
+    private GridPane crearCuadricula(int columnas) {
+
+        GridPane grid = new GridPane();
+
+        grid.setHgap(15);
+        grid.setVgap(15);
+
+        for (int i = 0; i < columnas; i++) {
+
+            ColumnConstraints columna =
+                    new ColumnConstraints();
+
+            columna.setPercentWidth(
+                    100.0 / columnas
+            );
+
+            columna.setHgrow(Priority.ALWAYS);
+
+            columna.setMinWidth(0);
+
+            grid.getColumnConstraints().add(columna);
+        }
+
+        return grid;
+    }
+
     // Crear tarjetas de indicadores
 
     private VBox crearIndicador(
             String titulo,
             String valor) {
+
+        return crearIndicador(
+                titulo,
+                valor,
+                null
+        );
+    }
+
+    private VBox crearIndicador(
+            String titulo,
+            String valor,
+            String clase) {
 
         Label etiqueta = new Label(titulo);
 
@@ -357,6 +445,11 @@ public class SeguimientoView {
 
         numero.setWrapText(true);
 
+        if (clase != null) {
+
+            numero.getStyleClass().add(clase);
+        }
+
         VBox tarjeta = new VBox(
                 12,
                 etiqueta,
@@ -369,7 +462,14 @@ public class SeguimientoView {
 
         tarjeta.setMinWidth(0);
 
+        tarjeta.setPadding(new Insets(15));
+
         HBox.setHgrow(
+                tarjeta,
+                Priority.ALWAYS
+        );
+
+        GridPane.setHgrow(
                 tarjeta,
                 Priority.ALWAYS
         );
@@ -412,12 +512,66 @@ public class SeguimientoView {
                         + " de 210 puntos necesarios."
         );
 
+        detalle.setWrapText(true);
+
+        Label informacion = new Label();
+
+        informacion.setWrapText(true);
+
+        if (resumen.metaAlcanzada()) {
+
+            informacion.setText(
+                    "Ya alcanzaste la meta de aprobación. "
+                            + "Puedes continuar mejorando tu nota final."
+            );
+
+            informacion.getStyleClass().add(
+                    "academic-success"
+            );
+
+        } else if (
+                resumen.faltantes()
+                        > resumen.disponibles() + 0.000001) {
+
+            informacion.setText(
+                    "Los puntos disponibles no son suficientes "
+                            + "para alcanzar la meta de aprobación "
+                            + "en las condiciones actuales."
+            );
+
+            informacion.getStyleClass().add(
+                    "academic-danger"
+            );
+
+        } else {
+
+            informacion.setText(
+                    "Todavía necesitas "
+                            + formato(resumen.faltantes())
+                            + " puntos de los "
+                            + formato(resumen.disponibles())
+                            + " disponibles."
+            );
+
+            informacion.getStyleClass().add(
+                    "page-subtitle"
+            );
+        }
+
         VBox panel = new VBox(
                 15,
                 titulo,
                 progreso,
                 porcentaje,
-                detalle
+                detalle,
+                new Separator(),
+                crearDistribucionPuntos(
+                        resumen.acumulado(),
+                        resumen.perdidos(),
+                        resumen.disponibles(),
+                        300
+                ),
+                informacion
         );
 
         panel.getStyleClass().add("dashboard-panel");
@@ -425,6 +579,160 @@ public class SeguimientoView {
         panel.setPadding(new Insets(20));
 
         return panel;
+    }
+
+    // Distribución visual de puntos
+
+    private VBox crearDistribucionPuntos(
+            double acumulados,
+            double perdidos,
+            double disponibles,
+            double maximo) {
+
+        Label titulo = new Label(
+                "Distribución de puntos"
+        );
+
+        titulo.getStyleClass().add("panel-title");
+
+        HBox barra = new HBox();
+
+        barra.setMinHeight(18);
+        barra.setPrefHeight(18);
+        barra.setMaxHeight(18);
+
+        barra.getStyleClass().add("progress-track");
+
+        Region obtenidosRegion = new Region();
+        Region perdidosRegion = new Region();
+        Region disponiblesRegion = new Region();
+
+        obtenidosRegion.setMinWidth(0);
+        perdidosRegion.setMinWidth(0);
+        disponiblesRegion.setMinWidth(0);
+
+        obtenidosRegion.setMaxWidth(Double.MAX_VALUE);
+        perdidosRegion.setMaxWidth(Double.MAX_VALUE);
+        disponiblesRegion.setMaxWidth(Double.MAX_VALUE);
+
+        obtenidosRegion.getStyleClass().add(
+                "academic-points-earned"
+        );
+
+        perdidosRegion.getStyleClass().add(
+                "academic-points-lost"
+        );
+
+        disponiblesRegion.getStyleClass().add(
+                "academic-points-available"
+        );
+
+        obtenidosRegion.setStyle(
+                "-fx-background-color: #16a34a;"
+        );
+
+        perdidosRegion.setStyle(
+                "-fx-background-color: #dc2626;"
+        );
+
+        disponiblesRegion.setStyle(
+                "-fx-background-color: #3b82f6;"
+        );
+
+        double proporcionObtenidos =
+                Math.max(
+                        0,
+                        Math.min(1, acumulados / maximo)
+                );
+
+        double proporcionPerdidos =
+                Math.max(
+                        0,
+                        Math.min(1, perdidos / maximo)
+                );
+
+        double proporcionDisponibles =
+                Math.max(
+                        0,
+                        Math.min(1, disponibles / maximo)
+                );
+
+        obtenidosRegion.prefWidthProperty().bind(
+                barra.widthProperty()
+                        .multiply(proporcionObtenidos)
+        );
+
+        perdidosRegion.prefWidthProperty().bind(
+                barra.widthProperty()
+                        .multiply(proporcionPerdidos)
+        );
+
+        disponiblesRegion.prefWidthProperty().bind(
+                barra.widthProperty()
+                        .multiply(proporcionDisponibles)
+        );
+
+        barra.getChildren().addAll(
+                obtenidosRegion,
+                perdidosRegion,
+                disponiblesRegion
+        );
+
+        FlowPane leyenda = new FlowPane(
+                20,
+                10,
+                crearLeyenda(
+                        "#16a34a",
+                        "Acumulados: " + formato(acumulados)
+                ),
+                crearLeyenda(
+                        "#dc2626",
+                        "Perdidos: " + formato(perdidos)
+                ),
+                crearLeyenda(
+                        "#3b82f6",
+                        "Disponibles: " + formato(disponibles)
+                )
+        );
+
+        return new VBox(
+                12,
+                titulo,
+                barra,
+                leyenda
+        );
+    }
+
+    // Crear leyenda de colores
+
+    private HBox crearLeyenda(
+            String color,
+            String texto) {
+
+        Region cuadro = new Region();
+
+        cuadro.setMinSize(10, 10);
+        cuadro.setPrefSize(10, 10);
+        cuadro.setMaxSize(10, 10);
+
+        cuadro.setStyle(
+                "-fx-background-color: " + color + ";"
+                        + "-fx-background-radius: 3;"
+        );
+
+        Label etiqueta = new Label(texto);
+
+        etiqueta.setWrapText(true);
+
+        HBox leyenda = new HBox(
+                7,
+                cuadro,
+                etiqueta
+        );
+
+        leyenda.setAlignment(Pos.CENTER_LEFT);
+
+        return leyenda;
     }
 
     // Mostrar las calificaciones por corte
@@ -460,6 +768,8 @@ public class SeguimientoView {
         return panel;
     }
 
+    // Crear tarjeta de cada corte
+
     private VBox crearTarjetaCorte(
             SeguimientoService.ResumenCorte corte) {
 
@@ -469,17 +779,29 @@ public class SeguimientoView {
 
         titulo.getStyleClass().add("panel-title");
 
+        boolean sinEvaluaciones =
+                corte.calificadas() == 0
+                        && corte.noEntregadas() == 0
+                        && !corte.cerrado();
+
         Label puntos = new Label(
-                corte.calificadas() == 0 && !corte.cerrado()
-                        ? "Sin calificar"
-                        : formato(corte.obtenidos())
-                        + " / 100"
+
+                sinEvaluaciones
+
+                        ? "Sin evaluar"
+
+                        : formato(corte.obtenidos()) + " / 100"
         );
 
         puntos.getStyleClass().add("indicator-value");
 
+        puntos.setWrapText(true);
+
         ProgressBar barra = new ProgressBar(
-                Math.min(1, corte.obtenidos() / 100.0)
+                Math.min(
+                        1,
+                        corte.obtenidos() / 100.0
+                )
         );
 
         barra.setMaxWidth(Double.MAX_VALUE);
@@ -488,45 +810,143 @@ public class SeguimientoView {
                 "academic-progress"
         );
 
-        Label evaluados = new Label(
+        Label rendimiento = crearDetalle(
+                "Rendimiento: "
+                        + formatoPorcentaje(corte.rendimiento())
+        );
+
+        Label registrados = crearDetalle(
+                "Puntos registrados: "
+                        + formato(corte.registrados())
+        );
+
+        Label evaluados = crearDetalle(
                 "Puntos evaluados: "
                         + formato(corte.evaluados())
         );
 
-        Label disponibles = new Label(
+        Label disponibles = crearDetalle(
                 "Disponibles: "
                         + formato(corte.disponibles())
         );
 
-        Label actividades = new Label(
-                "Actividades calificadas: "
-                        + corte.calificadas()
-                        + " / "
+        Label perdidos = crearDetalle(
+                "Perdidos: "
+                        + formato(corte.perdidos())
+        );
+
+        if (corte.perdidos() > 0) {
+
+            perdidos.getStyleClass().add(
+                    "academic-danger"
+            );
+        }
+
+        Label sinRegistrar = crearDetalle(
+                "Puntos sin registrar: "
+                        + formato(corte.sinRegistrar())
+        );
+
+        Label maximo = crearDetalle(
+                "Máximo alcanzable: "
+                        + formato(corte.maximoAlcanzable())
+        );
+
+        Label actividades = crearDetalle(
+                "Actividades registradas: "
                         + corte.actividades()
         );
 
-        actividades.setWrapText(true);
+        Label calificadas = crearDetalle(
+                "Calificadas: "
+                        + corte.calificadas()
+        );
+
+        Label pendientes = crearDetalle(
+                "Pendientes: "
+                        + corte.pendientes()
+        );
+
+        Label entregadas = crearDetalle(
+                "Entregadas sin calificar: "
+                        + corte.entregadas()
+        );
+
+        Label noEntregadas = crearDetalle(
+                "No entregadas: "
+                        + corte.noEntregadas()
+        );
+
+        if (corte.noEntregadas() > 0) {
+
+            noEntregadas.getStyleClass().add(
+                    "academic-danger"
+            );
+        }
+
+        Label tardias = crearDetalle(
+                "Entregas tardías: "
+                        + corte.entregasTardias()
+        );
+
+        if (corte.entregasTardias() > 0) {
+
+            tardias.getStyleClass().add(
+                    "academic-warning"
+            );
+        }
+
+        Label vencidas = crearDetalle(
+                "Pendientes vencidas: "
+                        + corte.vencidas()
+        );
+
+        if (corte.vencidas() > 0) {
+
+            vencidas.getStyleClass().add(
+                    "academic-warning"
+            );
+        }
 
         Label estado = new Label(
                 corte.cerrado()
+
                         ? "Corte cerrado"
+
                         : "Corte abierto"
         );
 
         estado.getStyleClass().add(
+
                 corte.cerrado()
+
                         ? "academic-closed"
+
                         : "academic-open"
         );
 
         VBox tarjeta = new VBox(
-                12,
+                10,
                 titulo,
                 puntos,
                 barra,
+                rendimiento,
+                new Separator(),
+                registrados,
                 evaluados,
                 disponibles,
+                perdidos,
+                sinRegistrar,
+                maximo,
+                new Separator(),
                 actividades,
+                calificadas,
+                pendientes,
+                entregadas,
+                noEntregadas,
+                tardias,
+                vencidas,
+                new Separator(),
                 estado
         );
 
@@ -544,6 +964,138 @@ public class SeguimientoView {
         );
 
         return tarjeta;
+    }
+
+    // Crear etiquetas de detalle
+
+    private Label crearDetalle(String texto) {
+
+        Label etiqueta = new Label(texto);
+
+        etiqueta.setWrapText(true);
+
+        return etiqueta;
+    }
+
+    // Mostrar hábitos académicos
+
+    private VBox crearPanelHabitos(
+            SeguimientoService.ResumenAsignatura resumen) {
+
+        Label titulo = new Label(
+                "Hábitos y cumplimiento académico"
+        );
+
+        titulo.getStyleClass().add("panel-title");
+
+        Label subtitulo = new Label(
+                "Consulta cómo tus hábitos de entrega "
+                        + "afectan tu desempeño académico."
+        );
+
+        subtitulo.getStyleClass().add("page-subtitle");
+
+        subtitulo.setWrapText(true);
+
+        GridPane indicadores = crearCuadricula(3);
+
+        indicadores.add(
+                crearIndicador(
+                        "Puntualidad",
+                        formatoPorcentaje(resumen.puntualidad())
+                ),
+                0, 0
+        );
+
+        indicadores.add(
+                crearIndicador(
+                        "Cumplimiento",
+                        formatoPorcentaje(resumen.cumplimiento())
+                ),
+                1, 0
+        );
+
+        indicadores.add(
+                crearIndicador(
+                        "Actividades registradas",
+                        String.valueOf(resumen.actividades())
+                ),
+                2, 0
+        );
+
+        indicadores.add(
+                crearIndicador(
+                        "No entregadas",
+                        String.valueOf(resumen.noEntregadas()),
+                        resumen.noEntregadas() > 0
+                                ? "academic-danger"
+                                : null
+                ),
+                0, 1
+        );
+
+        indicadores.add(
+                crearIndicador(
+                        "Entregas tardías",
+                        String.valueOf(resumen.entregasTardias()),
+                        resumen.entregasTardias() > 0
+                                ? "academic-warning"
+                                : null
+                ),
+                1, 1
+        );
+
+        indicadores.add(
+                crearIndicador(
+                        "Actividades vencidas",
+                        String.valueOf(resumen.vencidas()),
+                        resumen.vencidas() > 0
+                                ? "academic-warning"
+                                : null
+                ),
+                2, 1
+        );
+
+        Label puntosNoEntregados = new Label(
+                "Puntos perdidos por actividades no entregadas: "
+                        + formato(resumen.puntosNoEntregados())
+        );
+
+        puntosNoEntregados.setWrapText(true);
+
+        if (resumen.puntosNoEntregados() > 0) {
+
+            puntosNoEntregados.getStyleClass().add(
+                    "academic-danger"
+            );
+        }
+
+        Label aclaracion = new Label(
+                "La puntualidad se calcula sobre las actividades "
+                        + "entregadas. El cumplimiento considera "
+                        + "las actividades entregadas y no entregadas. "
+                        + "Las entregas tardías no reciben "
+                        + "una penalización automática."
+        );
+
+        aclaracion.getStyleClass().add("page-subtitle");
+
+        aclaracion.setWrapText(true);
+
+        VBox panel = new VBox(
+                15,
+                titulo,
+                subtitulo,
+                indicadores,
+                puntosNoEntregados,
+                aclaracion
+        );
+
+        panel.getStyleClass().add("dashboard-panel");
+
+        panel.setPadding(new Insets(20));
+
+        return panel;
     }
 
     // Mostrar el estado académico
@@ -564,17 +1116,50 @@ public class SeguimientoView {
                 claseEstado(alerta.getEstado())
         );
 
+        estado.setWrapText(true);
+
         Label descripcion = new Label(
                 alerta.getDescripcion()
         );
 
         descripcion.setWrapText(true);
 
+        Label porcentajeNecesario = new Label();
+
+        porcentajeNecesario.setWrapText(true);
+
+        if (resumen.metaAlcanzada()) {
+
+            porcentajeNecesario.setText(
+                    "Puntos adicionales necesarios: 0"
+            );
+
+        } else if (resumen.disponibles() <= 0) {
+
+            porcentajeNecesario.setText(
+                    "No quedan puntos disponibles."
+            );
+
+        } else {
+
+            double porcentaje =
+                    resumen.faltantes()
+                            / resumen.disponibles()
+                            * 100;
+
+            porcentajeNecesario.setText(
+                    "Porcentaje necesario de los puntos disponibles: "
+                            + formato(porcentaje)
+                            + "%"
+            );
+        }
+
         VBox panel = new VBox(
                 12,
                 titulo,
                 estado,
-                descripcion
+                descripcion,
+                porcentajeNecesario
         );
 
         panel.getStyleClass().add("dashboard-panel");
@@ -583,6 +1168,8 @@ public class SeguimientoView {
 
         return panel;
     }
+
+    // Obtener estilo del estado académico
 
     private String claseEstado(String estado) {
 
@@ -600,20 +1187,38 @@ public class SeguimientoView {
         };
     }
 
+    // Formatear porcentajes
+
+    private String formatoPorcentaje(Double valor) {
+
+        if (valor == null) {
+
+            return "Sin datos";
+        }
+
+        return formato(valor) + "%";
+    }
+
+    // Formatear números
+
     private String formato(double valor) {
 
         return String.format("%.2f", valor);
     }
 
+    // Mostrar errores
+
     private void mostrarError(Exception e) {
 
         e.printStackTrace();
 
-        resultados.getChildren().setAll(
-                new Label(
-                        "No se pudo cargar el seguimiento. "
-                                + "Revisa la terminal."
-                )
+        Label mensaje = new Label(
+                "No se pudo cargar el seguimiento. "
+                        + "Revisa la terminal."
         );
+
+        mensaje.setWrapText(true);
+
+        resultados.getChildren().setAll(mensaje);
     }
 }
