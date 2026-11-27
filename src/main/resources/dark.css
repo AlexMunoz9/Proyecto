@@ -403,3 +403,57 @@
     -fx-background-color: #020617;
     -fx-text-fill: white;
 }
+
+/* Modo oscuro para seguimiento y alertas */
+
+.app-root .academic-module {
+    -fx-background-color: transparent;
+}
+
+.app-root .academic-module .academic-success {
+    -fx-background-color: #14532d;
+    -fx-text-fill: #86efac;
+}
+
+.app-root .academic-module .academic-warning {
+    -fx-background-color: #78350f;
+    -fx-text-fill: #fcd34d;
+}
+
+.app-root .academic-module .academic-danger {
+    -fx-background-color: #7f1d1d;
+    -fx-text-fill: #fca5a5;
+}
+
+.app-root .academic-module .academic-value {
+    -fx-text-fill: #f1f5f9;
+}
+
+.app-root .academic-module .academic-open {
+    -fx-background-color: #1e3a8a;
+    -fx-text-fill: #93c5fd;
+}
+
+.app-root .academic-module .academic-closed {
+    -fx-background-color: #334155;
+    -fx-text-fill: #cbd5e1;
+}
+
+.app-root .academic-progress > .track {
+    -fx-background-color: #334155;
+    -fx-background-radius: 8;
+    -fx-background-insets: 0;
+}
+
+.app-root .academic-progress > .bar {
+    -fx-background-color: #60a5fa;
+    -fx-background-radius: 8;
+    -fx-background-insets: 0;
+}
+
+.app-root .academic-alert-card {
+    -fx-background-color: #1e293b;
+    -fx-border-color: #334155;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+}

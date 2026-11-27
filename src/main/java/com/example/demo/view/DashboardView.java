@@ -2,8 +2,10 @@ package com.example.demo.view;
 
 import com.example.demo.dao.DashboardDao;
 import com.example.demo.model.Usuario;
+import com.example.demo.service.SeguimientoService;
 import com.example.demo.util.TemaUtil;
 
+import javafx.collections.ListChangeListener;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -27,7 +29,11 @@ public class DashboardView {
     private final Usuario usuario;
     private final Label nombreUsuario = new Label();
 
-    private final DashboardDao dashboardDao = new DashboardDao();
+    private final DashboardDao dashboardDao =
+            new DashboardDao();
+
+    private final SeguimientoService seguimientoService =
+            new SeguimientoService();
 
     private final Map<String, Function<Long, Node>> modulos =
             new HashMap<>();
@@ -112,6 +118,8 @@ public class DashboardView {
         VBox.setVgrow(scroll, Priority.ALWAYS);
 
         principal.setMinWidth(0);
+        contenido.setMinWidth(0);
+        datosDashboard.setMinWidth(0);
 
         principal.getChildren().addAll(
                 encabezado,
@@ -128,6 +136,16 @@ public class DashboardView {
         registrarModulo(
                 "Actividades",
                 id -> new ActividadesView(id).getRoot()
+        );
+
+        registrarModulo(
+                "Seguimiento",
+                id -> new SeguimientoView(id).getView()
+        );
+
+        registrarModulo(
+                "Alertas",
+                id -> new AlertasView(id).getView()
         );
 
         configurarFiltros();
@@ -255,6 +273,9 @@ public class DashboardView {
                     ButtonType.NO
             );
 
+            confirmacion.setTitle("QualityTrack");
+            confirmacion.setHeaderText(null);
+
             if (confirmacion.showAndWait()
                     .orElse(ButtonType.NO)
                     == ButtonType.YES) {
@@ -288,6 +309,24 @@ public class DashboardView {
         contenido.getChildren().setAll(nodo);
 
         VBox.setVgrow(nodo, Priority.ALWAYS);
+
+        if (contenido.getParent() != null) {
+
+            Node padre = contenido.getParent();
+
+            while (padre != null) {
+
+                if (padre instanceof ScrollPane scroll) {
+
+                    scroll.setVvalue(0);
+                    scroll.setHvalue(0);
+
+                    break;
+                }
+
+                padre = padre.getParent();
+            }
+        }
     }
 
     // Perfil
@@ -538,7 +577,7 @@ public class DashboardView {
                 bienvenida
         );
 
-        // Separar los controles del panel anterior
+        inicio.setMinWidth(0);
 
         separarDePadre(filtroSemestre);
 
@@ -612,6 +651,32 @@ public class DashboardView {
                             asignaturaId
                     );
 
+            String cantidadAlertas = obtenerCantidadAlertas(
+                    semestre,
+                    asignaturaId
+            );
+
+            VBox tarjetaAlertas = crearIndicador(
+                    "Alertas",
+                    cantidadAlertas
+            );
+
+            tarjetaAlertas.setOnMouseClicked(
+                    e -> abrirModulo("Alertas")
+            );
+
+            tarjetaAlertas.setStyle(
+                    "-fx-cursor: hand;"
+            );
+
+            Tooltip.install(
+                    tarjetaAlertas,
+                    new Tooltip(
+                            "Haz clic para consultar "
+                                    + "las alertas académicas."
+                    )
+            );
+
             HBox tarjetas = new HBox(
                     15,
 
@@ -639,10 +704,7 @@ public class DashboardView {
                             )
                     ),
 
-                    crearIndicador(
-                            "Alertas",
-                            "—"
-                    )
+                    tarjetaAlertas
             );
 
             Label aclaracion = new Label(
@@ -675,12 +737,14 @@ public class DashboardView {
 
             izquierda.setPercentWidth(65);
             izquierda.setHgrow(Priority.ALWAYS);
+            izquierda.setMinWidth(0);
 
             ColumnConstraints derecha =
                     new ColumnConstraints();
 
             derecha.setPercentWidth(35);
             derecha.setHgrow(Priority.ALWAYS);
+            derecha.setMinWidth(0);
 
             graficos.getColumnConstraints().addAll(
                     izquierda,
@@ -708,6 +772,31 @@ public class DashboardView {
                             "No se pudieron cargar los datos."
                     )
             );
+        }
+    }
+
+    // Consultar la cantidad de alertas académicas
+
+    private String obtenerCantidadAlertas(
+            Integer semestre,
+            Long asignaturaId) {
+
+        try {
+
+            long cantidad =
+                    seguimientoService.contarAlertas(
+                            usuario.getId(),
+                            semestre,
+                            asignaturaId
+                    );
+
+            return String.valueOf(cantidad);
+
+        } catch (Exception e) {
+
+            e.printStackTrace();
+
+            return "—";
         }
     }
 
@@ -990,9 +1079,7 @@ public class DashboardView {
                     "Inglés B1";
 
             default -> nombre.length() > 24
-
                     ? nombre.substring(0, 21) + "..."
-
                     : nombre;
         };
     }
@@ -1218,6 +1305,8 @@ public class DashboardView {
 
         panel.getStyleClass().add("dashboard-panel");
 
+        panel.setMinWidth(0);
+
         if (rendimiento.isEmpty()) {
 
             panel.getChildren().add(
@@ -1345,6 +1434,8 @@ public class DashboardView {
                     "progress-card"
             );
 
+            fila.setMinWidth(0);
+
             panel.getChildren().add(fila);
         }
 
@@ -1363,6 +1454,8 @@ public class DashboardView {
         fondo.setPrefHeight(14);
         fondo.setMaxHeight(14);
 
+        fondo.setMinWidth(0);
+        fondo.setPrefWidth(0);
         fondo.setMaxWidth(Double.MAX_VALUE);
 
         fondo.getStyleClass().add("progress-track");
@@ -1447,17 +1540,24 @@ public class DashboardView {
 
         actualizarColor.run();
 
+        ListChangeListener<String> listenerTema =
+                cambio -> actualizarColor.run();
+
         etiqueta.sceneProperty().addListener(
                 (obs, anterior, actual) -> {
+
+                    if (anterior != null) {
+
+                        anterior.getStylesheets()
+                                .removeListener(listenerTema);
+                    }
 
                     if (actual != null) {
 
                         actualizarColor.run();
 
-                        actual.getStylesheets().addListener(
-                                (javafx.collections.ListChangeListener<String>)
-                                        cambio -> actualizarColor.run()
-                        );
+                        actual.getStylesheets()
+                                .addListener(listenerTema);
                     }
                 }
         );
@@ -1538,9 +1638,16 @@ public class DashboardView {
 
         if (modulo != null && usuario != null) {
 
-            mostrar(
-                    modulo.apply(usuario.getId())
-            );
+            try {
+
+                mostrar(
+                        modulo.apply(usuario.getId())
+                );
+
+            } catch (Exception e) {
+
+                mostrarError(e);
+            }
 
         } else {
 
@@ -1549,7 +1656,9 @@ public class DashboardView {
             titulo.getStyleClass().add("page-title");
 
             Label mensaje = new Label(
-                    "Módulo pendiente de integración."
+                    usuario == null
+                            ? "Inicia sesión para continuar."
+                            : "Módulo pendiente de integración."
             );
 
             mostrar(
