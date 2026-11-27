@@ -1,368 +1,335 @@
 package com.example.demo.view;
 
+import com.example.demo.model.Usuario;
+
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.chart.*;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Function;
 
 public class DashboardView {
 
     private final BorderPane root = new BorderPane();
-    private final StackPane content = new StackPane();
 
-    private VBox sidebar;
-    private Label pageTitle;
-    private Label pageSubtitle;
+    private final VBox contenido = new VBox(20);
+
+    private final Usuario usuario;
+
+    private final Label nombreUsuario = new Label();
+
+    private final Map<String, Function<Long, Node>> modulos =
+            new HashMap<>();
+
+    private final Map<String, Label> indicadores =
+            new HashMap<>();
 
     public DashboardView() {
-        construirInterfaz();
+
+        this(null, () -> {});
+    }
+
+    public DashboardView(Usuario usuario,
+                         Runnable cerrarSesion) {
+
+        this.usuario = usuario;
+
+        root.getStyleClass().add("app-root");
+
+        root.setLeft(crearMenu(cerrarSesion));
+
+        VBox principal = new VBox(20);
+
+        principal.setPadding(new Insets(25));
+
+        principal.getStyleClass().add("main-area");
+
+        nombreUsuario.setText(
+                usuario == null
+                        ? "Vista previa"
+                        : usuario.getNombre()
+        );
+
+        nombreUsuario.getStyleClass().add("user-label");
+
+        HBox encabezado = new HBox(
+                new Label("Panel académico"),
+                new Region(),
+                nombreUsuario
+        );
+
+        encabezado.setAlignment(Pos.CENTER_LEFT);
+
+        HBox.setHgrow(
+                encabezado.getChildren().get(1),
+                Priority.ALWAYS
+        );
+
+        ScrollPane scroll = new ScrollPane(contenido);
+
+        scroll.setFitToWidth(true);
+        scroll.setFitToHeight(true);
+
+        VBox.setVgrow(scroll, Priority.ALWAYS);
+
+        principal.getChildren().addAll(
+                encabezado,
+                scroll
+        );
+
+        root.setCenter(principal);
+
         mostrarInicio();
     }
 
-    public BorderPane getRoot() {
-        return root;
-    }
+    private VBox crearMenu(Runnable cerrarSesion) {
 
-    private void construirInterfaz() {
-        root.getStyleClass().add("app-root");
+        VBox menu = new VBox(12);
 
-        sidebar = new VBox(8);
-        sidebar.getStyleClass().add("sidebar");
-        sidebar.setPrefWidth(235);
-        sidebar.setMinWidth(235);
+        menu.setPadding(new Insets(20));
+        menu.setPrefWidth(235);
 
-        Label logo = new Label("◆  QualityTrack");
+        menu.getStyleClass().add("sidebar");
+
+        Label logo = new Label("QualityTrack");
+
         logo.getStyleClass().add("logo");
 
-        Label version = new Label("Sistema de Gestión de Calidad");
-        version.getStyleClass().add("sidebar-subtitle");
+        Label subtitulo = new Label(
+                "Rendimiento académico"
+        );
 
-        sidebar.getChildren().addAll(
+        subtitulo.getStyleClass().add("sidebar-subtitle");
+
+        menu.getChildren().addAll(
                 logo,
-                version,
+                subtitulo,
                 new Separator()
         );
 
-        agregarMenu("Inicio", this::mostrarInicio);
-        agregarMenu("Criterios", this::mostrarCriterios);
-        agregarMenu("Evaluaciones", () ->
-                mostrarSeccion("Evaluaciones"));
-        agregarMenu("Acciones correctivas", () ->
-                mostrarSeccion("Acciones correctivas"));
-        agregarMenu("Reportes", () ->
-                mostrarSeccion("Reportes"));
+        agregarBoton(menu, "Inicio",
+                this::mostrarInicio);
+
+        agregarBoton(menu, "Mi perfil",
+                this::mostrarPerfil);
+
+        agregarBoton(menu, "Asignaturas",
+                () -> abrirModulo("Asignaturas"));
+
+        agregarBoton(menu, "Actividades",
+                () -> abrirModulo("Actividades"));
+
+        agregarBoton(menu, "Seguimiento",
+                () -> abrirModulo("Seguimiento"));
+
+        agregarBoton(menu, "Alertas",
+                () -> abrirModulo("Alertas"));
+
+        agregarBoton(menu, "Reportes",
+                () -> abrirModulo("Reportes"));
 
         Region espacio = new Region();
+
         VBox.setVgrow(espacio, Priority.ALWAYS);
 
-        Label footer = new Label("QualityTrack  |  v1.0");
-        footer.getStyleClass().add("sidebar-subtitle");
+        menu.getChildren().add(espacio);
 
-        sidebar.getChildren().addAll(espacio, footer);
+        agregarBoton(menu, "Cerrar sesión", () -> {
 
-        VBox mainArea = new VBox(20);
-        mainArea.getStyleClass().add("main-area");
+            Alert confirmacion = new Alert(
+                    Alert.AlertType.CONFIRMATION,
+                    "¿Deseas cerrar sesión?",
+                    ButtonType.YES,
+                    ButtonType.NO
+            );
 
-        HBox header = new HBox(15);
-        header.setAlignment(Pos.CENTER_LEFT);
+            confirmacion.showAndWait().ifPresent(
+                    respuesta -> {
 
-        VBox titles = new VBox(5);
-        pageTitle = new Label();
-        pageTitle.getStyleClass().add("page-title");
+                        if (respuesta == ButtonType.YES) {
+                            cerrarSesion.run();
+                        }
+                    }
+            );
+        });
 
-        pageSubtitle = new Label();
-        pageSubtitle.getStyleClass().add("page-subtitle");
-
-        titles.getChildren().addAll(
-                pageTitle, pageSubtitle
-        );
-
-        Region headerSpace = new Region();
-        HBox.setHgrow(headerSpace, Priority.ALWAYS);
-
-        Label usuario = new Label("Administrador");
-        usuario.getStyleClass().add("user-label");
-
-        header.getChildren().addAll(
-                titles, headerSpace, usuario
-        );
-
-        VBox.setVgrow(content, Priority.ALWAYS);
-        mainArea.getChildren().addAll(header, content);
-
-        root.setLeft(sidebar);
-        root.setCenter(mainArea);
+        return menu;
     }
 
-    private void agregarMenu(String nombre, Runnable accion) {
-        Button boton = new Button(nombre);
-        boton.getStyleClass().add("menu-button");
+    private void agregarBoton(VBox menu,
+                              String texto,
+                              Runnable accion) {
+
+        Button boton = new Button(texto);
+
         boton.setMaxWidth(Double.MAX_VALUE);
+
         boton.setAlignment(Pos.CENTER_LEFT);
+
+        boton.getStyleClass().add("menu-button");
+
         boton.setOnAction(e -> accion.run());
 
-        sidebar.getChildren().add(boton);
+        menu.getChildren().add(boton);
     }
 
-    private void mostrarInicio() {
-        pageTitle.setText("Panel de control");
-        pageSubtitle.setText(
-                "Resumen general del sistema de calidad"
-        );
+    private void mostrar(Node nodo) {
 
-        VBox dashboard = new VBox(20);
+        contenido.getChildren().setAll(nodo);
 
-        HBox indicadores = new HBox(15);
-
-        indicadores.getChildren().addAll(
-                crearIndicador("Evaluaciones", "24",
-                        "Registros realizados"),
-                crearIndicador("Calidad promedio", "91%",
-                        "Resultado general"),
-                crearIndicador("Acciones abiertas", "7",
-                        "Pendientes"),
-                crearIndicador("Acciones cerradas", "15",
-                        "Finalizadas")
-        );
-
-        HBox graficas = new HBox(20);
-
-        VBox panelCalidad = crearPanel(
-                "Distribución de calidad",
-                crearGraficaCircular()
-        );
-
-        VBox panelTendencia = crearPanel(
-                "Tendencia de evaluaciones",
-                crearGraficaLineal()
-        );
-
-        HBox.setHgrow(panelCalidad, Priority.ALWAYS);
-        HBox.setHgrow(panelTendencia, Priority.ALWAYS);
-
-        graficas.getChildren().addAll(
-                panelCalidad, panelTendencia
-        );
-
-        HBox panelesInferiores = new HBox(20);
-
-        VBox acciones = crearPanel(
-                "Acciones correctivas por estado",
-                crearGraficaBarras()
-        );
-
-        VBox actividad = crearPanel(
-                "Actividad reciente",
-                crearActividad()
-        );
-
-        HBox.setHgrow(acciones, Priority.ALWAYS);
-        HBox.setHgrow(actividad, Priority.ALWAYS);
-
-        panelesInferiores.getChildren().addAll(
-                acciones, actividad
-        );
-
-        dashboard.getChildren().addAll(
-                indicadores,
-                graficas,
-                panelesInferiores
-        );
-
-        ScrollPane scroll = new ScrollPane(dashboard);
-        scroll.setFitToWidth(true);
-        scroll.getStyleClass().add("dashboard-scroll");
-
-        content.getChildren().setAll(scroll);
+        VBox.setVgrow(nodo, Priority.ALWAYS);
     }
 
-    private VBox crearIndicador(
-            String titulo, String valor, String descripcion) {
+    private void mostrarPerfil() {
 
-        VBox tarjeta = new VBox(12);
+        if (usuario == null) {
+            return;
+        }
+
+        PerfilView perfil = new PerfilView(
+                usuario,
+                actualizado -> nombreUsuario.setText(
+                        actualizado.getNombre()
+                )
+        );
+
+        mostrar(perfil.getRoot());
+    }
+
+    private VBox crearIndicador(String titulo,
+                                String valor) {
+
+        Label etiqueta = new Label(titulo);
+
+        Label numero = new Label(valor);
+
+        numero.getStyleClass().add("indicator-value");
+
+        indicadores.put(titulo, numero);
+
+        VBox tarjeta = new VBox(
+                12,
+                etiqueta,
+                numero
+        );
+
+        tarjeta.setPadding(new Insets(20));
+
         tarjeta.getStyleClass().add("indicator-card");
 
-        Label tituloLabel = new Label(titulo);
-        tituloLabel.getStyleClass().add("indicator-title");
-
-        Label valorLabel = new Label(valor);
-        valorLabel.getStyleClass().add("indicator-value");
-
-        Label descripcionLabel = new Label(descripcion);
-        descripcionLabel.getStyleClass().add(
-                "indicator-description"
-        );
-
-        tarjeta.getChildren().addAll(
-                tituloLabel, valorLabel, descripcionLabel
-        );
+        tarjeta.setMaxWidth(Double.MAX_VALUE);
 
         HBox.setHgrow(tarjeta, Priority.ALWAYS);
-        tarjeta.setMaxWidth(Double.MAX_VALUE);
 
         return tarjeta;
     }
 
-    private VBox crearPanel(String titulo, Node contenido) {
-        VBox panel = new VBox(15);
-        panel.getStyleClass().add("dashboard-panel");
+    private void mostrarInicio() {
 
-        Label encabezado = new Label(titulo);
-        encabezado.getStyleClass().add("panel-title");
+        indicadores.clear();
 
-        panel.getChildren().addAll(
-                encabezado, contenido
+        Label titulo = new Label(
+                "Mi rendimiento académico"
         );
 
-        panel.setMaxWidth(Double.MAX_VALUE);
-        return panel;
+        titulo.getStyleClass().add("page-title");
+
+        Label bienvenida = new Label(
+                usuario == null
+                        ? "Bienvenido a QualityTrack"
+                        : "Bienvenido, " + usuario.getNombre()
+        );
+
+        HBox tarjetas = new HBox(
+                15,
+                crearIndicador("Asignaturas", "—"),
+                crearIndicador("Actividades", "—"),
+                crearIndicador("Promedio", "—"),
+                crearIndicador("Alertas", "—")
+        );
+
+        Label meta = new Label(
+                "Meta académica"
+        );
+
+        meta.getStyleClass().add("page-title");
+
+        Label descripcion = new Label(
+                "Cada asignatura tiene tres cortes de 100 puntos."
+        );
+
+        Label objetivo = new Label(
+                "Puntuación necesaria para aprobar: 210 de 300."
+        );
+
+        VBox informacion = new VBox(
+                15,
+                meta,
+                descripcion,
+                objetivo
+        );
+
+        informacion.setPadding(new Insets(25));
+
+        informacion.getStyleClass().add("dashboard-panel");
+
+        VBox inicio = new VBox(
+                25,
+                titulo,
+                bienvenida,
+                tarjetas,
+                informacion
+        );
+
+        mostrar(inicio);
     }
 
-    private PieChart crearGraficaCircular() {
-        PieChart grafica = new PieChart();
+    public void actualizarIndicador(String nombre,
+                                    String valor) {
 
-        grafica.getData().addAll(
-                new PieChart.Data("Excelente", 45),
-                new PieChart.Data("Bueno", 30),
-                new PieChart.Data("Regular", 15),
-                new PieChart.Data("Deficiente", 10)
-        );
+        Label indicador = indicadores.get(nombre);
 
-        grafica.setLegendVisible(true);
-        grafica.setLabelsVisible(false);
-        grafica.setPrefHeight(270);
+        if (indicador != null) {
 
-        return grafica;
-    }
-
-    private LineChart<String, Number> crearGraficaLineal() {
-        CategoryAxis ejeX = new CategoryAxis();
-        NumberAxis ejeY = new NumberAxis(0, 100, 20);
-
-        LineChart<String, Number> grafica =
-                new LineChart<>(ejeX, ejeY);
-
-        grafica.setLegendVisible(false);
-        grafica.setAnimated(false);
-        grafica.setPrefHeight(270);
-
-        XYChart.Series<String, Number> serie =
-                new XYChart.Series<>();
-
-        serie.getData().addAll(
-                new XYChart.Data<>("Ene", 68),
-                new XYChart.Data<>("Feb", 72),
-                new XYChart.Data<>("Mar", 75),
-                new XYChart.Data<>("Abr", 78),
-                new XYChart.Data<>("May", 87),
-                new XYChart.Data<>("Jun", 92)
-        );
-
-        grafica.getData().add(serie);
-        return grafica;
-    }
-
-    private BarChart<String, Number> crearGraficaBarras() {
-        CategoryAxis ejeX = new CategoryAxis();
-        NumberAxis ejeY = new NumberAxis();
-
-        BarChart<String, Number> grafica =
-                new BarChart<>(ejeX, ejeY);
-
-        grafica.setLegendVisible(false);
-        grafica.setAnimated(false);
-        grafica.setPrefHeight(250);
-
-        XYChart.Series<String, Number> serie =
-                new XYChart.Series<>();
-
-        serie.getData().addAll(
-                new XYChart.Data<>("Abiertas", 7),
-                new XYChart.Data<>("En proceso", 5),
-                new XYChart.Data<>("Cerradas", 15)
-        );
-
-        grafica.getData().add(serie);
-        return grafica;
-    }
-
-    private VBox crearActividad() {
-        VBox lista = new VBox(15);
-
-        lista.getChildren().addAll(
-                crearActividadItem(
-                        "Evaluación registrada",
-                        "Proyecto de calidad"),
-                crearActividadItem(
-                        "Acción correctiva",
-                        "Revisión pendiente"),
-                crearActividadItem(
-                        "Criterio actualizado",
-                        "Cumplimiento de requisitos")
-        );
-
-        return lista;
-    }
-
-    private VBox crearActividadItem(
-            String titulo, String detalle) {
-
-        VBox item = new VBox(5);
-        item.getStyleClass().add("activity-item");
-
-        Label nombre = new Label(titulo);
-        nombre.getStyleClass().add("activity-title");
-
-        Label descripcion = new Label(detalle);
-        descripcion.getStyleClass().add(
-                "activity-description"
-        );
-
-        item.getChildren().addAll(
-                nombre, descripcion
-        );
-
-        return item;
-    }
-
-    private void mostrarSeccion(String nombre) {
-        pageTitle.setText(nombre);
-        pageSubtitle.setText("Módulo de QualityTrack");
-
-        VBox panel = new VBox(15);
-        panel.getStyleClass().add("dashboard-panel");
-
-        Label titulo = new Label(nombre);
-        titulo.getStyleClass().add("panel-title");
-
-        Label mensaje = new Label(
-                "La interfaz de este módulo se conectará " +
-                        "con las funciones existentes del proyecto."
-        );
-
-        mensaje.setWrapText(true);
-
-        panel.getChildren().addAll(
-                titulo, mensaje
-        );
-
-        content.getChildren().setAll(panel);
-    }
-
-    private void mostrarCriterios(){
-        pageTitle.setText("Gestión de criterios");
-        pageSubtitle.setText(
-                "Administración de criterios y pesos porcentuales"
-        );
-
-        CriteriosView criteriosView = new CriteriosView();
-        Node vista = criteriosView.getRoot();
-
-        if (vista instanceof BorderPane bp) {
-            bp.setPadding(javafx.geometry.Insets.EMPTY);
+            indicador.setText(valor);
         }
+    }
 
-        content.getChildren().setAll(vista);
+    public void registrarModulo(
+            String nombre,
+            Function<Long, Node> fabrica) {
+
+        modulos.put(nombre, fabrica);
+    }
+
+    private void abrirModulo(String nombre) {
+
+        Function<Long, Node> modulo = modulos.get(nombre);
+
+        if (modulo != null && usuario != null) {
+
+            mostrar(modulo.apply(usuario.getId()));
+
+        } else {
+
+            Label titulo = new Label(nombre);
+
+            titulo.getStyleClass().add("page-title");
+
+            Label mensaje = new Label(
+                    "Módulo pendiente de integración."
+            );
+
+            mostrar(new VBox(15, titulo, mensaje));
+        }
+    }
+
+    public BorderPane getRoot() {
+
+        return root;
     }
 }
