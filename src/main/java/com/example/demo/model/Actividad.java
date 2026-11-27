@@ -19,6 +19,8 @@ public class Actividad {
     public enum Estado {
         PENDIENTE,
         ENTREGADA,
+        ENTREGA_TARDIA,
+        NO_ENTREGADA,
         CALIFICADA
     }
 
@@ -46,6 +48,9 @@ public class Actividad {
 
     private LocalDate fechaEntrega;
 
+    @Column(name = "entrega_tardia")
+    private Boolean entregaTardia = false;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "corte_id", nullable = false)
     private Corte corte;
@@ -60,6 +65,7 @@ public class Actividad {
         this.tipo = tipo;
         this.corte = corte;
         this.estado = Estado.PENDIENTE;
+        this.entregaTardia = false;
 
         setPuntosMaximos(puntosMaximos);
     }
@@ -100,6 +106,67 @@ public class Actividad {
         return corte;
     }
 
+    public boolean isEntregaTardia() {
+        return Boolean.TRUE.equals(entregaTardia)
+                || estado == Estado.ENTREGA_TARDIA;
+    }
+
+    public boolean isEvaluada() {
+        return estado == Estado.NO_ENTREGADA
+                || puntosObtenidos != null;
+    }
+
+    public boolean isNoEntregada() {
+        return estado == Estado.NO_ENTREGADA;
+    }
+
+    public boolean isVencida() {
+
+        return estado == Estado.PENDIENTE
+                && fechaEntrega != null
+                && fechaEntrega.isBefore(LocalDate.now());
+    }
+
+    public double getPuntosPerdidos() {
+
+        if (!isEvaluada() || puntosMaximos == null) {
+            return 0.0;
+        }
+
+        double obtenidos = puntosObtenidos == null
+                ? 0.0
+                : puntosObtenidos;
+
+        return Math.max(0.0, puntosMaximos - obtenidos);
+    }
+
+    public double getPuntosDisponibles() {
+
+        if (isEvaluada() || puntosMaximos == null) {
+            return 0.0;
+        }
+
+        return puntosMaximos;
+    }
+
+    public String getEstadoVisible() {
+
+        return switch (estado) {
+
+            case PENDIENTE -> "Pendiente";
+
+            case ENTREGADA -> "Entregada";
+
+            case ENTREGA_TARDIA -> "Entrega tardía";
+
+            case NO_ENTREGADA -> "No entregada";
+
+            case CALIFICADA -> isEntregaTardia()
+                    ? "Calificada (entrega tardía)"
+                    : "Calificada";
+        };
+    }
+
     public void setNombre(String nombre) {
         this.nombre = nombre;
     }
@@ -112,6 +179,8 @@ public class Actividad {
         this.tipo = tipo;
     }
 
+    // Actualización del estado de la actividad
+
     public void setEstado(Estado estado) {
 
         if (estado == null) {
@@ -120,19 +189,54 @@ public class Actividad {
             );
         }
 
-        if (estado == Estado.CALIFICADA
-                && puntosObtenidos == null) {
-            throw new IllegalArgumentException(
-                    "Debes registrar una calificación."
-            );
-        }
+        switch (estado) {
 
-        if (estado != Estado.CALIFICADA) {
-            this.puntosObtenidos = null;
+            case PENDIENTE -> {
+
+                this.puntosObtenidos = null;
+                this.entregaTardia = false;
+            }
+
+            case ENTREGADA -> {
+
+                this.puntosObtenidos = null;
+                this.entregaTardia = false;
+            }
+
+            case ENTREGA_TARDIA -> {
+
+                this.puntosObtenidos = null;
+                this.entregaTardia = true;
+            }
+
+            case NO_ENTREGADA -> {
+
+                if (puntosMaximos == null) {
+                    throw new IllegalArgumentException(
+                            "Primero debes establecer los puntos máximos."
+                    );
+                }
+
+                this.puntosObtenidos = 0.0;
+                this.entregaTardia = false;
+            }
+
+            case CALIFICADA -> {
+
+                if (puntosObtenidos == null
+                        || this.estado == Estado.NO_ENTREGADA) {
+
+                    throw new IllegalArgumentException(
+                            "Debes registrar una calificación."
+                    );
+                }
+            }
         }
 
         this.estado = estado;
     }
+
+    // Validación de los puntos máximos
 
     public void setPuntosMaximos(Double puntosMaximos) {
 
@@ -158,11 +262,28 @@ public class Actividad {
         this.puntosMaximos = puntosMaximos;
     }
 
+    // Registro de calificaciones
+
     public void setPuntosObtenidos(Double puntosObtenidos) {
+
+        if (estado == Estado.NO_ENTREGADA) {
+
+            if (puntosObtenidos == null
+                    || puntosObtenidos != 0.0) {
+
+                throw new IllegalArgumentException(
+                        "Cambia el estado de la actividad antes de calificarla."
+                );
+            }
+
+            this.puntosObtenidos = 0.0;
+            return;
+        }
 
         if (puntosObtenidos != null) {
 
             if (puntosMaximos == null) {
+
                 throw new IllegalArgumentException(
                         "Primero debes establecer los puntos máximos."
                 );
@@ -177,11 +298,17 @@ public class Actividad {
                 );
             }
 
+            if (estado == Estado.ENTREGA_TARDIA) {
+                this.entregaTardia = true;
+            }
+
             this.estado = Estado.CALIFICADA;
 
         } else if (estado == Estado.CALIFICADA) {
 
-            this.estado = Estado.ENTREGADA;
+            this.estado = isEntregaTardia()
+                    ? Estado.ENTREGA_TARDIA
+                    : Estado.ENTREGADA;
         }
 
         this.puntosObtenidos = puntosObtenidos;

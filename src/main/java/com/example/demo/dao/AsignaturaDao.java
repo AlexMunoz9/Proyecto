@@ -4,11 +4,17 @@ import com.example.demo.model.Asignatura;
 import com.example.demo.model.Corte;
 import com.example.demo.model.Usuario;
 import com.example.demo.util.JpaUtil;
+import com.example.demo.util.PlanEstudios;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+
 import java.util.List;
+import java.util.Objects;
 
 public class AsignaturaDao {
+
+    // Listar asignaturas de la carrera actual
 
     public List<Asignatura> listar(Long usuarioId) {
 
@@ -16,19 +22,37 @@ public class AsignaturaDao {
 
         try {
 
+            Usuario usuario = obtenerUsuario(em, usuarioId);
+
+            String carrera = PlanEstudios.normalizarCarrera(
+                    usuario.getCarrera()
+            );
+
+            if (carrera == null ||
+                    !PlanEstudios.tienePensum(carrera)) {
+
+                return List.of();
+            }
+
             return em.createQuery(
                             "SELECT a FROM Asignatura a " +
                                     "WHERE a.usuario.id = :usuarioId " +
+                                    "AND a.carrera = :carrera " +
                                     "AND a.activa = true " +
                                     "ORDER BY a.semestre, a.nombre",
                             Asignatura.class
-                    ).setParameter("usuarioId", usuarioId)
+                    )
+                    .setParameter("usuarioId", usuarioId)
+                    .setParameter("carrera", carrera)
                     .getResultList();
 
         } finally {
+
             em.close();
         }
     }
+
+    // Registrar asignatura sin semestre
 
     public Asignatura registrar(
             Long usuarioId,
@@ -40,6 +64,8 @@ public class AsignaturaDao {
                 usuarioId, nombre, docente, periodo, null
         );
     }
+
+    // Registrar asignatura en la carrera actual
 
     public Asignatura registrar(
             Long usuarioId,
@@ -56,18 +82,19 @@ public class AsignaturaDao {
 
             em.getTransaction().begin();
 
-            Usuario usuario = em.find(
-                    Usuario.class, usuarioId
+            Usuario usuario = obtenerUsuarioBloqueado(
+                    em, usuarioId
             );
 
-            if (usuario == null) {
-                throw new IllegalArgumentException(
-                        "Usuario no encontrado."
-                );
-            }
+            String carrera = obtenerCarreraActual(usuario);
 
             validarDuplicado(
-                    em, usuarioId, nombre, periodo, null
+                    em,
+                    usuarioId,
+                    carrera,
+                    nombre,
+                    periodo,
+                    null
             );
 
             Asignatura asignatura = new Asignatura(
@@ -78,7 +105,11 @@ public class AsignaturaDao {
                     usuario
             );
 
+            asignatura.setCarrera(carrera);
+
             em.persist(asignatura);
+
+            // Crear los tres cortes
 
             for (int i = 1; i <= 3; i++) {
 
@@ -94,15 +125,19 @@ public class AsignaturaDao {
         } catch (RuntimeException e) {
 
             if (em.getTransaction().isActive()) {
+
                 em.getTransaction().rollback();
             }
 
             throw e;
 
         } finally {
+
             em.close();
         }
     }
+
+    // Actualizar asignatura sin modificar semestre
 
     public void actualizar(
             Long id,
@@ -112,10 +147,17 @@ public class AsignaturaDao {
             String periodo) {
 
         actualizarInterno(
-                id, usuarioId, nombre,
-                docente, periodo, null, false
+                id,
+                usuarioId,
+                nombre,
+                docente,
+                periodo,
+                null,
+                false
         );
     }
+
+    // Actualizar asignatura incluyendo semestre
 
     public void actualizar(
             Long id,
@@ -126,10 +168,17 @@ public class AsignaturaDao {
             Integer semestre) {
 
         actualizarInterno(
-                id, usuarioId, nombre,
-                docente, periodo, semestre, true
+                id,
+                usuarioId,
+                nombre,
+                docente,
+                periodo,
+                semestre,
+                true
         );
     }
+
+    // Actualizar datos de una asignatura
 
     private void actualizarInterno(
             Long id,
@@ -148,12 +197,26 @@ public class AsignaturaDao {
 
             em.getTransaction().begin();
 
+            Usuario usuario = obtenerUsuarioBloqueado(
+                    em, usuarioId
+            );
+
+            String carrera = obtenerCarreraActual(usuario);
+
             Asignatura asignatura = obtenerAsignatura(
-                    em, id, usuarioId
+                    em,
+                    id,
+                    usuarioId,
+                    carrera
             );
 
             validarDuplicado(
-                    em, usuarioId, nombre, periodo, id
+                    em,
+                    usuarioId,
+                    carrera,
+                    nombre,
+                    periodo,
+                    id
             );
 
             asignatura.setNombre(nombre.trim());
@@ -161,6 +224,7 @@ public class AsignaturaDao {
             asignatura.setPeriodo(periodo);
 
             if (cambiarSemestre) {
+
                 asignatura.setSemestre(semestre);
             }
 
@@ -169,15 +233,19 @@ public class AsignaturaDao {
         } catch (RuntimeException e) {
 
             if (em.getTransaction().isActive()) {
+
                 em.getTransaction().rollback();
             }
 
             throw e;
 
         } finally {
+
             em.close();
         }
     }
+
+    // Desactivar asignatura sin eliminar su historial
 
     public void eliminar(Long id, Long usuarioId) {
 
@@ -187,8 +255,17 @@ public class AsignaturaDao {
 
             em.getTransaction().begin();
 
+            Usuario usuario = obtenerUsuarioBloqueado(
+                    em, usuarioId
+            );
+
+            String carrera = obtenerCarreraActual(usuario);
+
             Asignatura asignatura = obtenerAsignatura(
-                    em, id, usuarioId
+                    em,
+                    id,
+                    usuarioId,
+                    carrera
             );
 
             asignatura.setActiva(false);
@@ -198,37 +275,113 @@ public class AsignaturaDao {
         } catch (RuntimeException e) {
 
             if (em.getTransaction().isActive()) {
+
                 em.getTransaction().rollback();
             }
 
             throw e;
 
         } finally {
+
             em.close();
         }
     }
 
+    // Obtener usuario
+
+    private Usuario obtenerUsuario(
+            EntityManager em,
+            Long usuarioId) {
+
+        Usuario usuario = em.find(
+                Usuario.class, usuarioId
+        );
+
+        if (usuario == null) {
+
+            throw new IllegalArgumentException(
+                    "Usuario no encontrado."
+            );
+        }
+
+        return usuario;
+    }
+
+    // Bloquear usuario durante modificaciones académicas
+
+    private Usuario obtenerUsuarioBloqueado(
+            EntityManager em,
+            Long usuarioId) {
+
+        Usuario usuario = em.find(
+                Usuario.class,
+                usuarioId,
+                LockModeType.PESSIMISTIC_WRITE
+        );
+
+        if (usuario == null) {
+
+            throw new IllegalArgumentException(
+                    "Usuario no encontrado."
+            );
+        }
+
+        return usuario;
+    }
+
+    // Obtener carrera actual del usuario
+
+    private String obtenerCarreraActual(Usuario usuario) {
+
+        String carrera = PlanEstudios.normalizarCarrera(
+                usuario.getCarrera()
+        );
+
+        if (carrera == null ||
+                !PlanEstudios.tienePensum(carrera)) {
+
+            throw new IllegalArgumentException(
+                    "Debes seleccionar una carrera válida " +
+                            "desde Mi perfil."
+            );
+        }
+
+        return carrera;
+    }
+
+    // Verificar propietario y carrera de la asignatura
+
     private Asignatura obtenerAsignatura(
             EntityManager em,
             Long id,
-            Long usuarioId) {
+            Long usuarioId,
+            String carrera) {
 
         Asignatura asignatura = em.find(
                 Asignatura.class, id
         );
 
         if (asignatura == null ||
-                !asignatura.getUsuario().getId()
-                        .equals(usuarioId)
-                || !asignatura.isActiva()) {
+                !Objects.equals(
+                        asignatura.getUsuario().getId(),
+                        usuarioId
+                ) ||
+                !Objects.equals(
+                        asignatura.getCarrera(),
+                        carrera
+                ) ||
+                !asignatura.isActiva()) {
 
             throw new IllegalArgumentException(
-                    "Asignatura no encontrada."
+                    "La asignatura no pertenece a tu " +
+                            "carrera actual o no está disponible."
             );
         }
 
         return asignatura;
     }
+
+    // Validar nombre
 
     private void validarNombre(String nombre) {
 
@@ -238,11 +391,21 @@ public class AsignaturaDao {
                     "El nombre de la asignatura es obligatorio."
             );
         }
+
+        if (nombre.trim().length() > 150) {
+
+            throw new IllegalArgumentException(
+                    "El nombre no puede superar los 150 caracteres."
+            );
+        }
     }
+
+    // Validar duplicados dentro de la misma carrera
 
     private void validarDuplicado(
             EntityManager em,
             Long usuarioId,
+            String carrera,
             String nombre,
             String periodo,
             Long excluirId) {
@@ -250,19 +413,30 @@ public class AsignaturaDao {
         String jpql =
                 "SELECT COUNT(a) FROM Asignatura a " +
                         "WHERE a.usuario.id = :usuarioId " +
+                        "AND a.carrera = :carrera " +
                         "AND LOWER(a.nombre) = LOWER(:nombre) " +
                         "AND LOWER(TRIM(COALESCE(a.periodo, ''))) = " +
                         "LOWER(:periodo) " +
                         "AND a.activa = true";
 
         if (excluirId != null) {
+
             jpql += " AND a.id <> :excluirId";
         }
 
         var consulta = em.createQuery(jpql, Long.class);
 
-        consulta.setParameter("usuarioId", usuarioId);
-        consulta.setParameter("nombre", nombre.trim());
+        consulta.setParameter(
+                "usuarioId", usuarioId
+        );
+
+        consulta.setParameter(
+                "carrera", carrera
+        );
+
+        consulta.setParameter(
+                "nombre", nombre.trim()
+        );
 
         consulta.setParameter(
                 "periodo",
@@ -280,7 +454,7 @@ public class AsignaturaDao {
 
             throw new IllegalArgumentException(
                     "Ya tienes esta asignatura registrada " +
-                            "en el mismo periodo académico."
+                            "en la misma carrera y periodo académico."
             );
         }
     }

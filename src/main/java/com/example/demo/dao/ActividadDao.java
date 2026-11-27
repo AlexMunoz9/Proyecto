@@ -10,8 +10,11 @@ import jakarta.persistence.LockModeType;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 
 public class ActividadDao {
+
+    // Consultar actividades de un corte
 
     public List<Actividad> listar(
             Long corteId,
@@ -22,13 +25,15 @@ public class ActividadDao {
         try {
 
             return em.createQuery(
-                    """
-                           SELECT a FROM Actividad a
-                           WHERE a.corte.id = :corteId
-                           AND a.corte.asignatura.usuario.id = :usuarioId
-                           AND a.corte.asignatura.activa = true
+                            """
+                            SELECT a FROM Actividad a
+                            WHERE a.corte.id = :corteId
+                            AND a.corte.asignatura.usuario.id = :usuarioId
+                            AND a.corte.asignatura.carrera =
+                                a.corte.asignatura.usuario.carrera
+                            AND a.corte.asignatura.activa = true
                             ORDER BY a.fechaEntrega, a.nombre
-                           """,
+                            """,
                             Actividad.class
                     )
                     .setParameter("corteId", corteId)
@@ -41,7 +46,7 @@ public class ActividadDao {
         }
     }
 
-    // Consultar todas las actividades del usuario.
+    // Consultar actividades de la carrera actual
 
     public List<Actividad> listarTodas(Long usuarioId) {
 
@@ -55,6 +60,7 @@ public class ActividadDao {
                             JOIN FETCH a.corte c
                             JOIN FETCH c.asignatura s
                             WHERE s.usuario.id = :usuarioId
+                            AND s.carrera = s.usuario.carrera
                             AND s.activa = true
                             ORDER BY s.nombre, c.numero, a.nombre
                             """,
@@ -69,7 +75,164 @@ public class ActividadDao {
         }
     }
 
-    // Registrar actividad.
+    // Consultar actividades de una asignatura
+
+    public List<Actividad> listarPorAsignatura(
+            Long asignaturaId,
+            Long usuarioId) {
+
+        EntityManager em = JpaUtil.getEntityManager();
+
+        try {
+
+            return em.createQuery(
+                            """
+                            SELECT a FROM Actividad a
+                            JOIN FETCH a.corte c
+                            JOIN FETCH c.asignatura s
+                            WHERE s.id = :asignaturaId
+                            AND s.usuario.id = :usuarioId
+                            AND s.carrera = s.usuario.carrera
+                            AND s.activa = true
+                            ORDER BY c.numero, a.fechaEntrega, a.nombre
+                            """,
+                            Actividad.class
+                    )
+                    .setParameter("asignaturaId", asignaturaId)
+                    .setParameter("usuarioId", usuarioId)
+                    .getResultList();
+
+        } finally {
+
+            em.close();
+        }
+    }
+
+    // Consultar actividades por estado
+
+    public List<Actividad> listarPorEstado(
+            Long usuarioId,
+            Actividad.Estado estado) {
+
+        if (estado == null) {
+
+            throw new IllegalArgumentException(
+                    "Debes seleccionar un estado."
+            );
+        }
+
+        EntityManager em = JpaUtil.getEntityManager();
+
+        try {
+
+            return em.createQuery(
+                            """
+                            SELECT a FROM Actividad a
+                            JOIN FETCH a.corte c
+                            JOIN FETCH c.asignatura s
+                            WHERE s.usuario.id = :usuarioId
+                            AND s.carrera = s.usuario.carrera
+                            AND s.activa = true
+                            AND a.estado = :estado
+                            ORDER BY a.fechaEntrega, a.nombre
+                            """,
+                            Actividad.class
+                    )
+                    .setParameter("usuarioId", usuarioId)
+                    .setParameter("estado", estado)
+                    .getResultList();
+
+        } finally {
+
+            em.close();
+        }
+    }
+
+    // Consultar actividades no entregadas
+
+    public List<Actividad> listarNoEntregadas(
+            Long usuarioId) {
+
+        return listarPorEstado(
+                usuarioId,
+                Actividad.Estado.NO_ENTREGADA
+        );
+    }
+
+    // Consultar entregas tardías
+
+    public List<Actividad> listarEntregasTardias(
+            Long usuarioId) {
+
+        return listarTodas(usuarioId)
+                .stream()
+                .filter(Actividad::isEntregaTardia)
+                .toList();
+    }
+
+    // Consultar actividades vencidas
+
+    public List<Actividad> listarVencidas(
+            Long usuarioId) {
+
+        return listarTodas(usuarioId)
+                .stream()
+                .filter(Actividad::isVencida)
+                .filter(a -> !a.getCorte().isCerrado())
+                .toList();
+    }
+
+    // Consultar próximas entregas
+
+    public List<Actividad> listarProximasEntregas(
+            Long usuarioId,
+            int dias) {
+
+        if (dias < 0) {
+
+            throw new IllegalArgumentException(
+                    "La cantidad de días no puede ser negativa."
+            );
+        }
+
+        LocalDate hoy = LocalDate.now();
+        LocalDate limite = hoy.plusDays(dias);
+
+        EntityManager em = JpaUtil.getEntityManager();
+
+        try {
+
+            return em.createQuery(
+                            """
+                            SELECT a FROM Actividad a
+                            JOIN FETCH a.corte c
+                            JOIN FETCH c.asignatura s
+                            WHERE s.usuario.id = :usuarioId
+                            AND s.carrera = s.usuario.carrera
+                            AND s.activa = true
+                            AND c.cerrado = false
+                            AND a.estado = :estado
+                            AND a.fechaEntrega BETWEEN :hoy AND :limite
+                            ORDER BY a.fechaEntrega, a.nombre
+                            """,
+                            Actividad.class
+                    )
+                    .setParameter("usuarioId", usuarioId)
+                    .setParameter(
+                            "estado",
+                            Actividad.Estado.PENDIENTE
+                    )
+                    .setParameter("hoy", hoy)
+                    .setParameter("limite", limite)
+                    .getResultList();
+
+        } finally {
+
+            em.close();
+        }
+    }
+
+    // Registrar actividad
 
     public Actividad registrar(
             Long usuarioId,
@@ -89,6 +252,7 @@ public class ActividadDao {
             tx.begin();
 
             validarNombre(nombre);
+            validarTipo(tipo);
 
             Corte corte = obtenerCorte(
                     em,
@@ -111,7 +275,6 @@ public class ActividadDao {
             );
 
             actividad.setDescripcion(descripcion);
-
             actividad.setFechaEntrega(fechaEntrega);
 
             em.persist(actividad);
@@ -134,7 +297,7 @@ public class ActividadDao {
         }
     }
 
-    // Actualizar actividad.
+    // Actualizar actividad
 
     public void actualizar(
             Long actividadId,
@@ -154,6 +317,7 @@ public class ActividadDao {
             tx.begin();
 
             validarNombre(nombre);
+            validarTipo(tipo);
 
             Actividad actividad = obtenerActividad(
                     em,
@@ -169,13 +333,9 @@ public class ActividadDao {
             );
 
             actividad.setNombre(nombre.trim());
-
             actividad.setDescripcion(descripcion);
-
             actividad.setTipo(tipo);
-
             actividad.setPuntosMaximos(puntosMaximos);
-
             actividad.setFechaEntrega(fechaEntrega);
 
             tx.commit();
@@ -194,7 +354,7 @@ public class ActividadDao {
         }
     }
 
-    // Registrar calificación.
+    // Registrar calificación
 
     public void calificar(
             Long actividadId,
@@ -215,6 +375,14 @@ public class ActividadDao {
                     usuarioId
             );
 
+            if (actividad.isNoEntregada()) {
+
+                throw new IllegalArgumentException(
+                        "La actividad está marcada como no entregada. "
+                                + "Cambia su estado antes de calificarla."
+                );
+            }
+
             actividad.setPuntosObtenidos(nota);
 
             tx.commit();
@@ -233,12 +401,19 @@ public class ActividadDao {
         }
     }
 
-    // Cambiar estado.
+    // Cambiar estado de una actividad
 
     public void cambiarEstado(
             Long actividadId,
             Long usuarioId,
             Actividad.Estado estado) {
+
+        if (estado == null) {
+
+            throw new IllegalArgumentException(
+                    "Debes seleccionar un estado."
+            );
+        }
 
         EntityManager em = JpaUtil.getEntityManager();
 
@@ -253,6 +428,15 @@ public class ActividadDao {
                     actividadId,
                     usuarioId
             );
+
+            // Conservar la nota si el estado no cambia
+
+            if (actividad.getEstado() == estado) {
+
+                tx.commit();
+
+                return;
+            }
 
             actividad.setEstado(estado);
 
@@ -272,7 +456,33 @@ public class ActividadDao {
         }
     }
 
-    // Eliminar actividad.
+    // Marcar actividad como no entregada
+
+    public void marcarNoEntregada(
+            Long actividadId,
+            Long usuarioId) {
+
+        cambiarEstado(
+                actividadId,
+                usuarioId,
+                Actividad.Estado.NO_ENTREGADA
+        );
+    }
+
+    // Marcar actividad como entrega tardía
+
+    public void marcarEntregaTardia(
+            Long actividadId,
+            Long usuarioId) {
+
+        cambiarEstado(
+                actividadId,
+                usuarioId,
+                Actividad.Estado.ENTREGA_TARDIA
+        );
+    }
+
+    // Eliminar actividad
 
     public void eliminar(
             Long actividadId,
@@ -310,7 +520,7 @@ public class ActividadDao {
         }
     }
 
-    // Verificar que el corte pertenece al usuario.
+    // Verificar propietario y carrera del corte
 
     private Corte obtenerCorte(
             EntityManager em,
@@ -330,15 +540,24 @@ public class ActividadDao {
             );
         }
 
-        if (!corte.getAsignatura()
-                .getUsuario()
-                .getId()
-                .equals(usuarioId)
+        var asignatura = corte.getAsignatura();
 
-                || !corte.getAsignatura().isActiva()) {
+        var usuario = asignatura.getUsuario();
+
+        if (!Objects.equals(
+                usuario.getId(),
+                usuarioId
+        )
+                || !asignatura.isActiva()
+                || asignatura.getCarrera() == null
+                || !Objects.equals(
+                asignatura.getCarrera(),
+                usuario.getCarrera()
+        )) {
 
             throw new IllegalArgumentException(
-                    "No tienes acceso a este corte."
+                    "No tienes acceso a este corte "
+                            + "desde tu carrera actual."
             );
         }
 
@@ -352,7 +571,7 @@ public class ActividadDao {
         return corte;
     }
 
-    // Verificar que la actividad pertenece al usuario.
+    // Verificar propietario y carrera de la actividad
 
     private Actividad obtenerActividad(
             EntityManager em,
@@ -382,7 +601,7 @@ public class ActividadDao {
         return actividad;
     }
 
-    // Validar el nombre.
+    // Validar nombre
 
     private void validarNombre(String nombre) {
 
@@ -401,8 +620,19 @@ public class ActividadDao {
         }
     }
 
-    // Impedir que las actividades superen
-    // los 100 puntos disponibles por corte.
+    // Validar tipo de actividad
+
+    private void validarTipo(Actividad.Tipo tipo) {
+
+        if (tipo == null) {
+
+            throw new IllegalArgumentException(
+                    "Debes seleccionar un tipo de actividad."
+            );
+        }
+    }
+
+    // Validar puntos máximos por corte
 
     private void validarLimite(
             EntityManager em,

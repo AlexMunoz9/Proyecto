@@ -1,6 +1,7 @@
 package com.example.demo.model;
 
 import jakarta.persistence.*;
+import com.example.demo.util.PlanEstudios;
 
 @Entity
 @Table(name = "asignaturas")
@@ -21,6 +22,9 @@ public class Asignatura {
 
     private Integer semestre;
 
+    @Column(nullable = false, length = 150)
+    private String carrera;
+
     @Column(nullable = false)
     private boolean activa = true;
 
@@ -39,6 +43,10 @@ public class Asignatura {
         this.periodo = periodo;
         this.usuario = usuario;
         this.activa = true;
+
+        if (usuario != null) {
+            setCarrera(usuario.getCarrera());
+        }
     }
 
     public Asignatura(String nombre, String docente,
@@ -67,6 +75,10 @@ public class Asignatura {
 
     public Integer getSemestre() {
         return semestre;
+    }
+
+    public String getCarrera() {
+        return carrera;
     }
 
     public boolean isActiva() {
@@ -100,6 +112,31 @@ public class Asignatura {
         }
 
         this.semestre = semestre;
+    }
+
+    // Carrera a la que pertenece la asignatura
+
+    public void setCarrera(String carrera) {
+
+        if (carrera == null || carrera.isBlank()) {
+
+            throw new IllegalArgumentException(
+                    "Debes seleccionar una carrera."
+            );
+        }
+
+        String carreraNormalizada =
+                PlanEstudios.normalizarCarrera(carrera);
+
+        if (carreraNormalizada == null ||
+                !PlanEstudios.tienePensum(carreraNormalizada)) {
+
+            throw new IllegalArgumentException(
+                    "La carrera seleccionada no tiene un pensum disponible."
+            );
+        }
+
+        this.carrera = carreraNormalizada;
     }
 
     public void setActiva(boolean activa) {
