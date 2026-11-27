@@ -187,3 +187,194 @@
 .default-color3.chart-pie {
     -fx-pie-color: #e9edf3;
 }
+
+
+.auth-background {
+    -fx-background-color: #0f172a;
+}
+
+.auth-card {
+    -fx-background-color: #1e293b;
+    -fx-background-radius: 18;
+    -fx-padding: 35;
+}
+
+.auth-card .label {
+    -fx-text-fill: #e2e8f0;
+}
+
+.auth-title {
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #38bdf8;
+}
+
+.auth-card .text-field,
+.auth-card .password-field {
+    -fx-background-color: #334155;
+    -fx-text-fill: white;
+    -fx-prompt-text-fill: #94a3b8;
+    -fx-background-radius: 8;
+    -fx-padding: 13;
+    -fx-font-size: 14px;
+}
+
+.auth-card .button {
+    -fx-background-color: #2563eb;
+    -fx-text-fill: white;
+    -fx-background-radius: 8;
+    -fx-padding: 12;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.auth-card .button:hover {
+    -fx-background-color: #1d4ed8;
+}
+
+.auth-card .secondary-button {
+    -fx-background-color: #334155;
+}
+
+.app-root {
+    -fx-background-color: #f1f5f9;
+}
+
+.sidebar {
+    -fx-background-color: #0f172a;
+    -fx-padding: 20;
+}
+
+.logo {
+    -fx-text-fill: #38bdf8;
+    -fx-font-size: 25px;
+    -fx-font-weight: bold;
+}
+
+.sidebar-subtitle {
+    -fx-text-fill: #94a3b8;
+    -fx-font-size: 12px;
+}
+
+.menu-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #e2e8f0;
+    -fx-font-size: 14px;
+    -fx-background-radius: 8;
+    -fx-padding: 13;
+    -fx-cursor: hand;
+}
+
+.menu-button:hover {
+    -fx-background-color: #334155;
+}
+
+.main-area {
+    -fx-background-color: #f1f5f9;
+}
+
+.page-title {
+    -fx-font-size: 25px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0f172a;
+}
+
+.user-label {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #334155;
+}
+
+.indicator-card {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-padding: 20;
+    -fx-effect: dropshadow(
+            gaussian,
+            rgba(0,0,0,0.08),
+            10, 0, 0, 3
+    );
+}
+
+.indicator-value {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2563eb;
+}
+
+.dashboard-panel {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-padding: 25;
+}
+
+.scroll-pane {
+    -fx-background-color: transparent;
+}
+
+.scroll-pane > .viewport {
+    -fx-background-color: transparent;
+}
+
+
+/* Selector de carreras */
+
+.auth-card .combo-box {
+    -fx-background-color: #334155;
+    -fx-background-radius: 8;
+    -fx-padding: 7;
+    -fx-font-size: 14px;
+    -fx-cursor: hand;
+}
+
+.auth-card .combo-box > .list-cell {
+    -fx-text-fill: white;
+}
+
+.auth-card .combo-box .arrow {
+    -fx-background-color: white;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: #1e293b;
+    -fx-border-color: #475569;
+}
+
+.combo-box-popup .list-cell {
+    -fx-background-color: #1e293b;
+    -fx-text-fill: white;
+    -fx-padding: 10;
+}
+
+.combo-box-popup .list-cell:hover {
+    -fx-background-color: #2563eb;
+}
+
+.combo-box-popup .list-cell:selected {
+    -fx-background-color: #2563eb;
+    -fx-text-fill: white;
+}
+
+/* Mostrar contraseña */
+
+.auth-card .check-box {
+    -fx-text-fill: #cbd5e1;
+    -fx-font-size: 12px;
+    -fx-cursor: hand;
+}
+
+.auth-card .check-box .box {
+    -fx-background-color: #334155;
+    -fx-border-color: #64748b;
+    -fx-border-radius: 3;
+}
+
+.auth-card .check-box:selected .mark {
+    -fx-background-color: #38bdf8;
+}
+
+.auth-card .button:disabled {
+    -fx-opacity: 0.6;
+}
+
+
